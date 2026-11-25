@@ -32,6 +32,9 @@ Document de référence unique. Dernière mise à jour : Phase PDF (juillet 2026
   - **Chemin anonyme** : `GET /rest/v1/feedback` avec la clé `anon` renvoie `[]` et `content-range: */0`. ✅ *Vérifié le 2026-08-16 — un appelant non authentifié ne voit aucun signalement.*
   - **Données personnelles** : un signalement contient un texte libre écrit par un salarié, plus son rôle, l'écran consulté et son user-agent. Lisible de l'auteur et de l'admin seuls. **Rétention : 15 jours** (décision du 16/08/2026), appliquée par `purge_old_feedback()` via `scripts/feedback-purge.mjs`. La purge porte sur `created_at`, donc elle emporte aussi les signalements non traités.
 
+- **`asv_roster`** (effectif ASV partagé, migration `20261125000001`, 25/11/2026) : porte la fraction de temps qui proratise CP acquis et cible annuelle (**enjeu de paie**). Lecture : tout compte authentifié (une ASV affiche le calendrier ASV). Insertion et modification : `user_profiles.role in ('admin', 'vet')`, même prédicat que l'écriture de `vet_roster` (migration `20260803000001`). **Aucune policy DELETE** : seule la purge `manage-users` (service role, admin seul) supprime une ligne. Garde-fous en base, indépendants du front : `time_fraction ∈ ]0, 1]`, `working_days` tableau de jours 1..6 ou null, `id` sans `_`, `/` ni espace (il sert de `person_id` dans les clés de planning), et un trigger `security definer` (`roster_id_unique_across`) qui refuse qu'un même `id` existe dans `vet_roster` et `asv_roster`. Le trigger `asv_roster_touch` tient `updated_at` à jour : c'est le support du contrôle de concurrence optimiste du front (`PATCH ?id=eq.X&updated_at=eq.<lu>`, 0 ligne = refus).
+  - ✅ *Vérifié le 25/11/2026 en production* : RLS activée, 3 policies (SELECT, INSERT, UPDATE, aucune DELETE), 3 triggers présents, et les 3 refus de la section 5 de la migration constatés (fraction 0, jour 7, id déjà vétérinaire). Écriture concurrente depuis deux onglets : la seconde est refusée, la première conservée.
+
 > **Piège critique** : ne **jamais** référencer `user_profiles` dans ses propres politiques RLS. Cela provoque une récursion infinie qui bloque toutes les connexions. Voir migration `20240515000001_fix_rls_recursion.sql`.
 
 ### 2. Content Security Policy
@@ -260,7 +263,7 @@ bouton — **le contrôle est côté serveur, pas côté écran**.
 **Le RLS est contourné, par conception.** La purge s'exécute avec la
 `SUPABASE_SERVICE_ROLE_KEY` : elle traverse toutes les policies. C'est
 nécessaire — supprimer les lignes d'autrui dans neuf tables, puis un compte
-`auth` — et c'est précisément pourquoi le contrôle de rôle ci-dessus est le seul
+`auth`, puis les lignes d'effectif `vet_roster` et `asv_roster` — et c'est précisément pourquoi le contrôle de rôle ci-dessus est le seul
 rempart réel.
 
 **Irréversibilité assumée.** Aucune corbeille, aucun `undo`, **aucun journal

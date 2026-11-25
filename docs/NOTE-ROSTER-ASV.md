@@ -108,3 +108,27 @@ possibles :
 
 À l'**édition**, la question ne se pose pas : la valeur courante existe, la garde
 la conserve.
+
+## Suite — la table partagée est en place (25/11/2026)
+
+Le point « la migration vers la table partagée elle-même » du § 6 est fait,
+par le chantier « effectif ASV et couleurs partagés entre postes »
+(`docs/PROMPT-EFFECTIF-PARTAGE.md`, commits `952e1b3`, `52c9477`, `46a6308`,
+déployé en v23 `5d26abb`). Ce que ça change pour la présente note :
+
+- **La source de vérité est `asv_roster`** (migration `20261125000001`), plus
+  le `localStorage`. Les fichiers cités au § 2 restent justes pour la règle ;
+  `src/state.js` lit désormais la base, et la copie locale
+  (`amivet_asv_roster_cache`) ne sert que de repli.
+- **La garde « fraction ≤ 0 refusée » existe maintenant à deux niveaux** : en
+  écriture côté front (C3a, inchangée) et en base
+  (`check (time_fraction > 0 and time_fraction <= 1)`). Une fraction nulle ne
+  peut plus être stockée, quel que soit le poste ou le client.
+- **L'amorçage** s'est fait depuis le poste principal, relu ligne à ligne,
+  jamais depuis l'effectif par défaut de `src/config.js` : 5 lignes au
+  25/11/2026 (aucune à 0).
+- **La réparation d'une fraction fausse** ne passe plus par la console du
+  navigateur, mais par le SQL Editor sur `asv_roster` (`docs/EXPLOITATION.md`,
+  § Effectif ASV partagé). La saisie en heures et minutes reste à faire
+  (`docs/DETTE.md`).
+- **Vétérinaires** : toujours sans fraction de temps, hors périmètre.

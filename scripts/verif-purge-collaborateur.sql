@@ -58,6 +58,9 @@ UNION ALL
 -- Effectif : supprimé en DERNIER par la purge, et son échec est fatal.
 SELECT 'vet_roster (effectif)', count(*) FROM vet_roster, params WHERE id = params.person_id
 UNION ALL
+-- Effectif ASV partagé (migration 20261125000001) : supprimé juste après vet_roster.
+SELECT 'asv_roster (effectif)', count(*) FROM asv_roster, params WHERE id = params.person_id
+UNION ALL
 -- Profil et compte auth. user_profiles est en ON DELETE CASCADE sur auth.users
 -- (migration 20240401000001) : il part avec le compte, pas besoin d'autre contrôle.
 SELECT 'user_profiles', count(*) FROM user_profiles, params WHERE id = params.user_id

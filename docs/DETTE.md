@@ -182,29 +182,6 @@ projet Supabase de production — un arbitrage de Jérémie sur un risque
 d'exploitation, pas un lot de développement. Elle reste donc ouverte, seule,
 tant que cet arbitrage n'est pas rendu.
 
-#### Supprimer une ASV ne vaut que pour le poste où on appuie
-
-**Ce qui est faux.** Le 💣 retire la personne de `PEOPLE` **et** de `ASV_PEOPLE`
-depuis le lot A, mais `ASV_PEOPLE` n'est persisté nulle part ailleurs que dans
-le `localStorage` du poste. Une ASV supprimée reste donc présente sur tous les
-autres appareils, et rien ne viendra les corriger : il n'y a pas de source
-partagée à synchroniser.
-
-**Où.** `ASV_ROSTER_KEY` (`src/config.js:146`), lu et écrit par `src/state.js`.
-Aucune table `asv_roster` n'existe dans `supabase/migrations/`.
-
-**Conséquence.** Une personne partie continue d'apparaître dans l'effectif ASV
-des autres postes, donc dans les écrans qui s'en servent. L'admin croit la
-suppression faite — elle l'est, sur son écran. Pour un vétérinaire le problème
-ne se pose pas : `vet_roster` est partagée.
-
-**Coût de la laisser.** Contournement immédiat et sûr : refaire le geste sur
-chaque poste, ce qui est écrit dans `docs/EXPLOITATION.md`. Le coût réel est
-qu'aucun correctif sur le 💣 ne réglera ce point — il ne se ferme que par la
-migration du roster ASV vers une table partagée, chantier sorti du périmètre le
-16/08/2026 (§8 amendé de la note). Tant qu'il n'est pas ouvert, cette dette est
-**la limite structurelle** de la suppression d'un collaborateur.
-
 ### Constatée par le chantier « migration du roster ASV vers table partagée » (2026-08-16)
 
 #### Rien n'oblige les modales à passer par le sélecteur partagé
@@ -237,32 +214,6 @@ plus au garde-fou du lot C1.
 sont couverts par aucun test automatisé » (§ Limites acceptées) : celle-ci porte
 sur le bout en bout à travers le login, celle-là sur l'accord interne au front,
 qui est atteignable sans compte de test.
-
-#### Une fraction nulle déjà stockée reste invisible
-
-**Ce qui manque.** Le lot C3a pose une garde **en écriture** : les modales ne
-peuvent plus faire enregistrer une fraction ≤ 0. Elle ne regarde pas les données
-déjà en place. Un roster amorcé anciennement sur un poste qui porterait un zéro
-ne déclencherait toujours aucune alerte.
-
-**Où.** `src/dashboard-stats.js:666-673` — la projection de fin d'année et
-l'alerte « heures dépassant la modulation » sont toutes deux gardées par
-`target > 0`, donc s'éteignent en silence quand la cible est nulle. Et
-`src/state.js:61` : le repli `?? 1.0` en lecture ne rattrape qu'un champ
-**absent**, jamais un zéro stocké.
-
-**Conséquence.** Zéro CP acquis pour la personne concernée, sans aucun signe à
-l'écran. **Aucun cas connu aujourd'hui** : le relevé exhaustif du 16/08 donne
-`1`, `1`, `0,75` et la valeur de Carla réparée — il n'existe qu'un poste
-d'administration, et il est propre. C'est un risque résiduel, pas un défaut
-actif.
-
-**Coût de la laisser.** Faible et borné tant qu'un seul poste porte le roster. Il
-croîtrait avec le nombre de postes, mais l'échéance qui le referme est déjà au
-programme : la migration vers la table partagée donne une source unique, où un
-contrôle serveur remplace avantageusement un marqueur d'affichage. Les marqueurs
-ont été explicitement écartés du lot C3a pour cette raison — voir
-`docs/NOTE-ROSTER-ASV.md`, § « Ce qui ne sera pas fait ».
 
 #### L'interface ne sait pas saisir la fraction de Carla, ni corriger une fraction fausse
 
@@ -297,6 +248,83 @@ roster vers la table partagée, qui met la donnée côté serveur et retire le
 recours à la console sur `localStorage`. Le fermer suppose une saisie en heures
 et minutes plutôt qu'en pourcentage, ou un chemin explicite « rétablir la valeur
 contractuelle » — un lot en soi, pas une retouche.
+
+**Mise à jour du 25/11/2026 (chantier « effectif ASV et couleurs partagés entre
+postes »).** Carla ne travaille plus à la clinique : le cas qui a motivé cette
+dette est éteint, la dette reste pour la prochaine ASV à horaire atypique.
+L'échéance « migration du roster vers la table partagée » est passée. Le
+recours à la console `localStorage` n'existe plus, mais une réparation reste
+possible hors de la fiche, par le SQL Editor sur `asv_roster`, sous les
+contraintes de la base (`time_fraction ∈ ]0, 1]`). Procédure :
+`docs/EXPLOITATION.md`, § Effectif ASV partagé. Le fond de la dette, une
+saisie en heures et minutes dans la fiche, reste ouvert.
+
+## Clos par le chantier « effectif ASV et couleurs partagés entre postes » (2026-11-25)
+
+### Supprimer une ASV ne vaut que pour le poste où on appuie
+
+**Ce qui est faux.** Le 💣 retire la personne de `PEOPLE` **et** de `ASV_PEOPLE`
+depuis le lot A, mais `ASV_PEOPLE` n'est persisté nulle part ailleurs que dans
+le `localStorage` du poste. Une ASV supprimée reste donc présente sur tous les
+autres appareils, et rien ne viendra les corriger : il n'y a pas de source
+partagée à synchroniser.
+
+**Où.** `ASV_ROSTER_KEY` (`src/config.js:146`), lu et écrit par `src/state.js`.
+Aucune table `asv_roster` n'existe dans `supabase/migrations/`.
+
+**Conséquence.** Une personne partie continue d'apparaître dans l'effectif ASV
+des autres postes, donc dans les écrans qui s'en servent. L'admin croit la
+suppression faite — elle l'est, sur son écran. Pour un vétérinaire le problème
+ne se pose pas : `vet_roster` est partagée.
+
+**Coût de la laisser.** Contournement immédiat et sûr : refaire le geste sur
+chaque poste, ce qui est écrit dans `docs/EXPLOITATION.md`. Le coût réel est
+qu'aucun correctif sur le 💣 ne réglera ce point — il ne se ferme que par la
+migration du roster ASV vers une table partagée, chantier sorti du périmètre le
+16/08/2026 (§8 amendé de la note). Tant qu'il n'est pas ouvert, cette dette est
+**la limite structurelle** de la suppression d'un collaborateur.
+
+**Clos le 25/11/2026.** L'effectif ASV est dans la table partagée `asv_roster`
+(migration `20261125000001`, front v23 `5d26abb`). La purge `manage-users`
+(version 34) supprime la ligne `asv_roster` juste après `vet_roster`, en
+dernier, échec fatal ; `collaborator-purge-contract` et
+`backup-restore-contract` l'exigent. `scripts/verif-purge-collaborateur.sql`
+contrôle désormais aussi `asv_roster`. Une ASV supprimée disparaît de tous les
+postes au rafraîchissement suivant.
+
+### Une fraction nulle déjà stockée reste invisible
+
+**Ce qui manque.** Le lot C3a pose une garde **en écriture** : les modales ne
+peuvent plus faire enregistrer une fraction ≤ 0. Elle ne regarde pas les données
+déjà en place. Un roster amorcé anciennement sur un poste qui porterait un zéro
+ne déclencherait toujours aucune alerte.
+
+**Où.** `src/dashboard-stats.js:666-673` — la projection de fin d'année et
+l'alerte « heures dépassant la modulation » sont toutes deux gardées par
+`target > 0`, donc s'éteignent en silence quand la cible est nulle. Et
+`src/state.js:61` : le repli `?? 1.0` en lecture ne rattrape qu'un champ
+**absent**, jamais un zéro stocké.
+
+**Conséquence.** Zéro CP acquis pour la personne concernée, sans aucun signe à
+l'écran. **Aucun cas connu aujourd'hui** : le relevé exhaustif du 16/08 donne
+`1`, `1`, `0,75` et la valeur de Carla réparée — il n'existe qu'un poste
+d'administration, et il est propre. C'est un risque résiduel, pas un défaut
+actif.
+
+**Coût de la laisser.** Faible et borné tant qu'un seul poste porte le roster. Il
+croîtrait avec le nombre de postes, mais l'échéance qui le referme est déjà au
+programme : la migration vers la table partagée donne une source unique, où un
+contrôle serveur remplace avantageusement un marqueur d'affichage. Les marqueurs
+ont été explicitement écartés du lot C3a pour cette raison — voir
+`docs/NOTE-ROSTER-ASV.md`, § « Ce qui ne sera pas fait ».
+
+**Clos le 25/11/2026.** Le contrôle serveur annoncé ci-dessus existe :
+`asv_roster.time_fraction` porte `check (time_fraction > 0 and time_fraction <= 1)`.
+Aucun client ni aucun poste ne peut plus stocker un zéro, et le front ne lit
+plus que la base (la copie locale en est le reflet). Refus d'une fraction 0
+constaté en production le 25/11 ; les 5 lignes amorcées sont toutes > 0.
+Les garde-fous `target > 0` de `src/dashboard-stats.js` restent tels quels :
+ils ne peuvent plus être atteints par une donnée stockée.
 
 ## Clos par le chantier « bascule d'année » (2026-11-24)
 
