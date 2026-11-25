@@ -213,7 +213,14 @@ comportement de Postgres : il n'existe pas de compte de test Supabase.
 
 ---
 
-## Verrous de fin d'année (chantier « bascule d'année », 24/11/2026) — ⏳ NON DÉPLOYÉ
+## Verrous de fin d'année (chantier « bascule d'année », 24/11/2026) — ✅ DÉPLOYÉ le 24/11/2026
+
+> ✅ *Vérifié le 25/11/2026* : `save-planning` version 13, déployée le 24/11 à
+> 15h24 (après le dernier commit du chantier, `520bc5b` à 15h18). Les trois
+> fichiers servis (`index.ts`, `_shared/planning-auth.ts`, `_shared/clinic-year.ts`)
+> sont identiques octet pour octet au dépôt ; `findYearLockViolations`, la
+> réponse 423 + `lockedKeys` et `isPartnerProfile` sont présents. Front poussé
+> sur `origin/main`.
 
 La bascule d'année est **calculée, pas exécutée** : année courante, gel du
 prévisionnel ASV et verrou des feuilles ASV de l'année écoulée se déduisent de la
