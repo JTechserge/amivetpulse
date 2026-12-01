@@ -49,7 +49,7 @@ jobs:
           echo "✅ Archive chiffrée : ${BACKUP_NAME}.tar.gz.age"
 
       - name: Uploader l'archive chiffrée comme artefact GitHub (rétention 90 jours)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backup-${{ github.run_id }}-${{ github.run_attempt }}
           path: backup-*.tar.gz.age
