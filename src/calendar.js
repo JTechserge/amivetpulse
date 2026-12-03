@@ -1343,7 +1343,7 @@ function renderCalendarView(viewKey) {
     : '';
   const title = cfg.forecast
     ? `<h2 class="section-title">Prévisionnel ${cfg.year} — ${cfg.label}</h2>`
-    : `<h2 class="section-title">Calendrier ${cfg.year} — ${cfg.label}</h2>`;
+    : '';
   // eslint-disable-next-line no-unsanitized/property
   container.innerHTML = `
     ${banner}
