@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { APP_URL } from '../_shared/email-template.ts';
 import { buildAccessEmail } from '../_shared/access-email.ts';
+import { collaboratorRefusal } from '../_shared/collaborator-access.ts';
 
 const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!;
 
@@ -95,15 +96,34 @@ serve(async (req) => {
     const authUser = await userRes.json();
 
     const { data: profile } = await adminClient.from('user_profiles').select('role').eq('id', authUser.id).single();
-    if (!profile || profile.role !== 'admin') {
-      return new Response(JSON.stringify({ error: "Accès réservé à l'administrateur." }), {
+    const refuse = (error: string) =>
+      new Response(JSON.stringify({ error }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-    }
+    const accessRefusal = collaboratorRefusal(profile?.role);
+    if (accessRefusal) return refuse(accessRefusal);
 
     const body = await req.json();
     const { action } = body;
+
+    // Rôles des comptes visés, par compte ET par personne : une purge peut viser
+    // l'un sans l'autre. Lecture impossible = refus.
+    const targetRoles: string[] = [];
+    for (const [column, value] of [
+      ['id', body.user_id],
+      ['person_id', body.person_id],
+    ]) {
+      if (!value) continue;
+      const { data: targets, error: targetsError } = await adminClient
+        .from('user_profiles')
+        .select('role')
+        .eq(column, value);
+      if (targetsError) throw new Error('Compte visé illisible.');
+      targetRoles.push(...(targets ?? []).map((t) => t.role));
+    }
+    const targetRefusal = collaboratorRefusal(profile?.role, { targetRoles, newRole: body.role });
+    if (targetRefusal) return refuse(targetRefusal);
 
     // --- LIST ---
     if (action === 'list') {

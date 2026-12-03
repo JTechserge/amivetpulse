@@ -19,7 +19,7 @@ import {
   reindexVetPresentShades,
   saveVetRosterCache,
 } from './state.js';
-import { apiUpsertVetPerson, apiInsertASVPerson, apiPatchASVPerson, apiSetVetColor } from './api.js';
+import { apiUpsertVetPerson, apiInsertASVPerson, apiPatchASVPerson, apiSetVetColor, apiSetPersonColor } from './api.js';
 import {
   asvChangedColumns,
   asvPersonToInsertRow,
@@ -42,6 +42,7 @@ import {
   resolveTimeFraction,
   timeFractionRejectReason,
 } from './lib/time-fraction.js';
+import { collaboratorRefusal } from './lib/collaborator-access.js';
 import { FEATURE_ESIGNATURE, isFeatureEnabled, toggleFeature } from './lib/features.js';
 import { openNotificationSettingsModal } from './pwa.js';
 import { openFeedbackModal } from './feedback.js';
@@ -180,6 +181,31 @@ async function saveVetColor(person, color) {
   }
 }
 
+/** Couleur depuis la fenêtre Couleurs, ouverte à tous les rôles. Même contrat. */
+async function savePersonColor(person, color, expectedColor) {
+  const offline = rosterOfflineReason();
+  if (offline) {
+    showToast(offline, '⚠️');
+    return offline;
+  }
+  try {
+    const row = await apiSetPersonColor(person.id, color, expectedColor);
+    if (ASV_PEOPLE.includes(person)) {
+      applyASVRosterRow(row);
+    } else {
+      person.color = color;
+      saveVetRosterCache();
+    }
+    applyPersonColorVars();
+    return null;
+  } catch (e) {
+    const msg = `Couleur de ${person.short} non enregistrée : ${e.message}`;
+    showToast(msg, '⚠️');
+    if (e.conflict) await _reloadASVRoster?.();
+    return msg;
+  }
+}
+
 /**
  * Crée une ASV dans l'effectif partagé, fraction de temps comprise. Renvoie
  * null si la base refuse : mieux vaut une invitation sans person_id qu'une
@@ -290,10 +316,9 @@ function openColorPickerModal() {
   `;
   backdrop.classList.add('open');
   const close = () => backdrop.classList.remove('open');
-  // Ce que l'utilisateur voit : couleur et version de chaque personne à
-  // l'ouverture. Une couleur inchangée depuis l'ouverture ne part pas, même si
+  // Ce que l'utilisateur voit : couleur de chaque personne à l'ouverture. Une couleur inchangée depuis l'ouverture ne part pas, même si
   // un rafraîchissement l'a modifiée entre-temps (elle vient d'un autre poste).
-  const opened = new Map(allPeople().map((p) => [p.id, { color: p.color, updatedAt: p.updatedAt ?? null }]));
+  const opened = new Map(allPeople().map((p) => [p.id, { color: p.color }]));
   box.querySelector('#modal-cancel').onclick = close;
   box.querySelector('#color-save').onclick = async () => {
     // Personnes présentes à l'ouverture seulement : une personne arrivée
@@ -335,9 +360,7 @@ function openColorPickerModal() {
       const color = newColors[p.id];
       const seen = opened.get(p.id);
       if (color.toLowerCase() === seen.color.toLowerCase()) continue;
-      failure = ASV_PEOPLE.includes(p)
-        ? await saveASVPersonChanges(p, { color }, seen.updatedAt)
-        : await saveVetColor(p, color);
+      failure = await savePersonColor(p, color, seen.color);
       if (failure) break;
     }
     applyPersonColorVars();
@@ -552,7 +575,8 @@ function openManageUsersModal() {
         asv: 'ASV',
       };
 
-      const isAdmin = store.currentUser?.role === 'admin';
+      const myRole = store.currentUser?.role;
+      const isAdmin = myRole === 'admin';
       const linkedPersonIds = new Set(users.map((u) => u.person_id).filter(Boolean));
       const localOnlyASV = ASV_PEOPLE.filter((p) => !p.archived && !linkedPersonIds.has(p.id));
       const localOnlyVets = PEOPLE.filter(
@@ -588,9 +612,13 @@ function openManageUsersModal() {
         <td style="font-size:12px;text-align:center;">${u.can_edit_vet_calendar ? '✅' : '—'}</td>
         <td style="font-size:12px;text-align:center;">${u.can_edit_all_asv ? '✅' : '—'}</td>
         <td style="white-space:nowrap;">
-          <button class="btn btn-sm" data-edit-user="${u.id}" style="font-size:11.5px;padding:4px 8px;margin-right:4px;">Modifier</button>
+          ${
+            collaboratorRefusal(myRole, { targetRoles: [u.role] })
+              ? ''
+              : `<button class="btn btn-sm" data-edit-user="${u.id}" style="font-size:11.5px;padding:4px 8px;margin-right:4px;">Modifier</button>
           <button class="btn btn-sm" data-delete-user="${u.id}" data-delete-name="${escapeHTML(u.display_name || u.email || u.id)}" style="font-size:11.5px;padding:4px 8px;color:#B91C1C;border-color:#FCA5A5;" title="Supprimer le compte uniquement">🗑️</button>
-          ${isAdmin ? `<button class="btn btn-sm" data-purge-user="${u.id}" data-purge-person="${u.person_id || ''}" data-purge-name="${escapeHTML(u.display_name || u.email || u.id)}" style="font-size:11.5px;padding:4px 8px;margin-left:4px;color:#FFFFFF;background:#B91C1C;border-color:#B91C1C;" title="Suppression définitive — efface toutes les données">💣</button>` : ''}
+          <button class="btn btn-sm" data-purge-user="${u.id}" data-purge-person="${u.person_id || ''}" data-purge-name="${escapeHTML(u.display_name || u.email || u.id)}" style="font-size:11.5px;padding:4px 8px;margin-left:4px;color:#FFFFFF;background:#B91C1C;border-color:#B91C1C;" title="Suppression définitive — efface toutes les données">💣</button>`
+          }
         </td>
       </tr>`;
         })
@@ -606,7 +634,7 @@ function openManageUsersModal() {
         <td style="font-size:12px;text-align:center;">—</td>
         <td style="white-space:nowrap;">
           <button class="btn btn-sm" data-prefill-invite="${escapeHTML(p.short)}" data-prefill-role="${p.localRole}" style="font-size:11.5px;padding:4px 8px;">📧 Inviter</button>
-          ${isAdmin ? `<button class="btn btn-sm" data-purge-local="${p.id}" data-purge-local-name="${escapeHTML(p.short)}" style="font-size:11.5px;padding:4px 8px;margin-left:4px;color:#FFFFFF;background:#B91C1C;border-color:#B91C1C;" title="Suppression définitive — efface toutes les données">💣</button>` : ''}
+          <button class="btn btn-sm" data-purge-local="${p.id}" data-purge-local-name="${escapeHTML(p.short)}" style="font-size:11.5px;padding:4px 8px;margin-left:4px;color:#FFFFFF;background:#B91C1C;border-color:#B91C1C;" title="Suppression définitive — efface toutes les données">💣</button>
         </td>
       </tr>`
         )
@@ -637,7 +665,7 @@ function openManageUsersModal() {
             <option value="vet">Vétérinaire associé</option>
             <option value="vet_employe">Vétérinaire salarié</option>
             <option value="asv">ASV</option>
-            <option value="admin">Admin</option>
+            ${isAdmin ? '<option value="admin">Admin</option>' : ''}
           </select>
         </div>
         <div id="invite-lastname-row" style="display:none;margin-bottom:8px;">
@@ -1062,7 +1090,7 @@ function openEditUserModal(userId, users, onBack) {
           <option value="vet" ${user.role === 'vet' ? 'selected' : ''}>Vétérinaire associé</option>
           <option value="vet_employe" ${user.role === 'vet_employe' ? 'selected' : ''}>Vétérinaire salarié</option>
           <option value="asv" ${user.role === 'asv' ? 'selected' : ''}>ASV</option>
-          <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+          ${isAdmin ? `<option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>` : ''}
         </select>
       </div>
       <div>
@@ -1095,7 +1123,7 @@ function openEditUserModal(userId, users, onBack) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn" id="edit-send-invite" style="font-size:12px;">📧 Renvoyer l'invitation</button>
           <button class="btn" id="edit-send-reset" style="font-size:12px;">🔑 Réinitialiser le mot de passe</button>
-          ${isAdmin && personId ? `<button class="btn" id="edit-reset-profile" style="font-size:12px;color:#B91C1C;border-color:#FCA5A5;" title="Vider les données de planning de ce profil (admin uniquement)">🗑️ Réinitialiser le profil</button>` : ''}
+          ${personId ? `<button class="btn" id="edit-reset-profile" style="font-size:12px;color:#B91C1C;border-color:#FCA5A5;" title="Vider les données de planning de ce profil">🗑️ Réinitialiser le profil</button>` : ''}
         </div>
         <p id="edit-access-msg" style="font-size:12px;margin:6px 0 0;display:none;"></p>
       </div>
@@ -1677,12 +1705,12 @@ function buildSettingsMenuHtml() {
   const isVet = _canAccessSettings();
   const isAdmin = store.currentUser?.role === 'admin';
   return `
+    <div class="settings-desktop-only">
+      <button id="action-colors" role="menuitem">🎨 Couleurs des collaborateurs</button>
+    </div>
     ${
       isVet
         ? `
-      <div class="settings-desktop-only">
-        <button id="action-colors" role="menuitem">🎨 Couleurs des collaborateurs</button>
-      </div>
       <button id="action-manage-users" role="menuitem">👥 Gestion des collaborateurs</button>
       <button id="action-feature-esignature" class="settings-feature" role="menuitemcheckbox" aria-checked="false">
         <span>✍️ Signature électronique</span><span class="settings-feature-state"></span>
@@ -1768,15 +1796,16 @@ function initSettingsMenu() {
     { signal }
   );
 
+  document.getElementById('action-colors').addEventListener(
+    'click',
+    () => {
+      menu.classList.remove('open');
+      openColorPickerModal();
+    },
+    { signal }
+  );
+
   if (_canAccessSettings()) {
-    document.getElementById('action-colors').addEventListener(
-      'click',
-      () => {
-        menu.classList.remove('open');
-        openColorPickerModal();
-      },
-      { signal }
-    );
     document.getElementById('action-manage-users').addEventListener(
       'click',
       () => {

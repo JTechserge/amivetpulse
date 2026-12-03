@@ -60,6 +60,8 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 
 #### « Gestion des collaborateurs » s'affiche aux associés mais leur est refusé
 
+> Corrigée dans le code le 03/12/2026 (associés autorisés, sauf comptes Admin) ; `manage-users` à redéployer.
+
 - **Quoi** : l'entrée ⚙️ → 👥 Gestion des collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
 - **Où** : menu construit par `buildSettingsMenuHtml` (`src/settings.js`) sur `canAccessSettings` ; garde serveur dans `supabase/functions/manage-users/index.ts`.
 - **Conséquence** : un associé croit pouvoir inviter quelqu'un et tombe sur une erreur. Le guide indique désormais « (admin) ».

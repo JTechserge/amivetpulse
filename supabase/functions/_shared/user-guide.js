@@ -75,7 +75,7 @@ const sectionIntroAssocie = {
     },
     {
       t: 'info',
-      html: "<strong>Qui fait quoi ?</strong><br>• <strong>Admin</strong> : tout ce que fait un associé, plus la gestion des collaborateurs, les annonces, les signalements et l'ajustement des CP.<br>• <strong>Vétérinaire associé</strong> : planning complet, validation des demandes, feuilles de présence et prévisionnels des ASV, tableau de bord.<br>• <strong>Vétérinaire salarié</strong> : saisit ses présences et ses congés sur le calendrier vétérinaire ; ses congés sont validés par les associés.<br>• <strong>ASV</strong> : saisit sa ligne de planning et ses demandes d'absence, signe sa feuille de présence et son prévisionnel.",
+      html: "<strong>Qui fait quoi ?</strong><br>• <strong>Admin</strong> : tout ce que fait un associé, plus les annonces, les signalements, l'ajustement des CP, la synchronisation calendrier et l'export des données.<br>• <strong>Vétérinaire associé</strong> : planning complet, validation des demandes, feuilles de présence et prévisionnels des ASV, tableau de bord, gestion des collaborateurs (sauf les comptes Admin).<br>• <strong>Vétérinaire salarié</strong> : saisit ses présences et ses congés sur le calendrier vétérinaire ; ses congés sont validés par les associés.<br>• <strong>ASV</strong> : saisit sa ligne de planning et ses demandes d'absence, signe sa feuille de présence et son prévisionnel.",
     },
   ],
 };
@@ -360,7 +360,7 @@ const sectionScenariosAssocie = {
     },
     {
       t: 'scenario',
-      title: 'Inviter un nouveau collaborateur (admin)',
+      title: 'Inviter un nouveau collaborateur',
       steps: [
         '⚙️ → <strong>👥 Gestion des collaborateurs</strong>',
         "Renseigner le prénom, l'email et le rôle : Vétérinaire associé, Vétérinaire salarié, ASV ou Admin",
@@ -372,7 +372,7 @@ const sectionScenariosAssocie = {
     },
     {
       t: 'scenario',
-      title: 'Retirer un collaborateur (admin)',
+      title: 'Retirer un collaborateur',
       steps: [
         '⚙️ → 👥 Gestion des collaborateurs',
         '<strong>🗑️</strong> supprime uniquement le compte de connexion : le planning et la ligne du calendrier sont conservés, on peut réinviter la personne',
@@ -601,7 +601,7 @@ const sectionFeaturesAssocie = {
       items: [
         {
           icon: '👥',
-          title: 'Collaborateurs (admin)',
+          title: 'Collaborateurs',
           html: "Inviter, modifier (rôle, droits, temps de travail, couleur), renvoyer l'invitation, réinitialiser le mot de passe, retirer.",
         },
         { icon: '🎨', title: 'Couleurs', html: "Couleur d'affichage de chaque vétérinaire et de chaque ASV." },
@@ -672,11 +672,11 @@ const faqAssocie = [
   },
   {
     q: 'Comment inviter un nouveau collaborateur ?',
-    a: "(admin) ⚙️ → 👥 Gestion des collaborateurs → prénom, email, rôle et, pour une ASV, temps de travail → <strong>📧 Envoyer l'invitation</strong>. L'email contient le lien de connexion et ce guide, adapté au rôle.",
+    a: "⚙️ → 👥 Gestion des collaborateurs → prénom, email, rôle et, pour une ASV, temps de travail → <strong>📧 Envoyer l'invitation</strong>. L'email contient le lien de connexion et ce guide, adapté au rôle.",
   },
   {
     q: 'Quelle différence entre 🗑️ et 💣 dans la liste des collaborateurs ?',
-    a: '(admin) <strong>🗑️</strong> supprime le compte de connexion seulement : le planning reste et la personne peut être réinvitée. <strong>💣</strong> supprime définitivement le collaborateur et toutes ses données.',
+    a: '<strong>🗑️</strong> supprime le compte de connexion seulement : le planning reste et la personne peut être réinvitée. <strong>💣</strong> supprime définitivement le collaborateur et toutes ses données.',
   },
   {
     q: 'Comment synchroniser avec Google Agenda ou Apple Calendrier ?',

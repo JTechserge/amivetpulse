@@ -78,7 +78,7 @@ describe("email d'invitation", () => {
   it('reprend exactement le guide de l’application, pas une copie', () => {
     const html = buildAccessEmail({ displayName: 'Léa', accessLink: LINK, isInvite: true, role: 'vet' }).html;
     expect(html).toContain(renderGuideEmailHtml('vet', COLORS));
-    expect(renderGuideText('vet')).toContain('Inviter un nouveau collaborateur (admin)');
+    expect(renderGuideText('vet')).toContain('Inviter un nouveau collaborateur');
   });
 
   it("n'ajoute pas le guide à une réinitialisation de mot de passe", () => {

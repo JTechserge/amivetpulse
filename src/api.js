@@ -108,6 +108,28 @@ export async function apiSetVetArchived(personId, archived) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
+// Couleur d'une personne (ASV ou vétérinaire), ouverte à tous les comptes : la
+// fonction set_person_color n'écrit que cette colonne. Lève `conflict` si la
+// couleur a changé entre-temps.
+export async function apiSetPersonColor(personId, color, expectedColor) {
+  const res = await fetch(`${SUPABASE_URL}rpc/set_person_color`, {
+    method: 'POST',
+    headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ p_person_id: personId, p_color: color, p_expected_color: expectedColor }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `HTTP ${res.status}`);
+  }
+  const row = await res.json();
+  if (!row) {
+    const err = new Error('couleur modifiée entre-temps sur un autre poste, rechargez la page');
+    err.conflict = true;
+    throw err;
+  }
+  return row;
+}
+
 // Couleur d'un vétérinaire : seule colonne que le poste modifie en dehors de
 // la création. Lève si aucune ligne n'a été touchée (personne absente, RLS).
 export async function apiSetVetColor(personId, color) {
