@@ -66,6 +66,10 @@ export const store = {
   // Calendrier vétérinaire sur téléphone : 'week' | 'month', et lundi affiché par vue.
   vetPhoneMode: 'week',
   vetWeekMonday: {},
+  // Calendrier ASV sur téléphone : 'team' | 'person' | 'month' (null = selon le rôle).
+  asvPhoneMode: null,
+  asvPhonePerson: null,
+  asvPhoneDay: null,
 
   // Légende sous les calendriers : masquée par défaut, commune à toutes les vues.
   legendOpen: false,

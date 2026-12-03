@@ -1228,6 +1228,7 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
     align-items:stretch;
   }
   .toast { justify-content:center; }
+  #toast-container { pointer-events:none; }                /* ne bloque pas les cases dessous */
 
   /* ── T1 · Cache la nav desktop, révèle la nav mobile ── */
   .main-nav { display:none; }
@@ -1798,6 +1799,15 @@ body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
   .vw-mini{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:4px;}
   .vw-mini i{height:13px;border-radius:2px;}
   .vw-mini .cal-wg-half-empty{background:var(--color-secondary);}
+  .vw-chips{display:flex;gap:5px;overflow-x:auto;}
+  .vw-chips button{flex:1 0 auto;min-width:46px;min-height:44px;padding:0 6px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface);font:inherit;font-size:12.5px;font-weight:700;color:var(--color-text);}
+  .vw-chips [data-vw-date][aria-pressed="true"]{background:var(--color-text);border-color:var(--color-text);color:var(--color-surface);}
+  .vw-tools-asv{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+  .vw-tools-asv .paint-tool{font-size:11px;}
+  .vw-list-asv .vw-row{grid-template-columns:76px minmax(0,1fr);}
+  .vw-who{display:flex;align-items:center;flex-wrap:wrap;gap:2px;}
+  .vw-daynote{width:100%;padding:8px 10px;}
+  .vw-mini-asv i{height:26px;}
   .vw-day-actions{flex-wrap:wrap;gap:8px;}
   .vw-day-actions .btn{min-height:44px;}
 }

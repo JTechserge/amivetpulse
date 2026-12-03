@@ -374,8 +374,23 @@ function buildCalendarToolbar(viewKey) {
 const PHONE_QUERY = window.matchMedia?.('(max-width:767px)');
 const WEEKDAY_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
-function usesVetList(viewKey) {
-  return viewKey.startsWith('vets') && PHONE_QUERY?.matches === true;
+function usesPhoneList(viewKey) {
+  return (viewKey.startsWith('vets') || viewKey === 'asv-current') && PHONE_QUERY?.matches === true;
+}
+function phoneMode(viewKey) {
+  return viewKey === 'asv-current' ? asvPhoneMode() : store.vetPhoneMode;
+}
+// Associé : l'équipe d'abord. ASV : sa propre semaine.
+function asvPhoneMode() {
+  return store.asvPhoneMode || (isOwnASVView() ? 'person' : 'team');
+}
+function ownASVId() {
+  const impersonating = store.currentUser?.role === 'admin' && store.adminViewMode === 'asv';
+  return impersonating ? store.adminImpersonatedPersonId : store.currentUser?.person_id;
+}
+function isOwnASVView() {
+  const id = ownASVId();
+  return !!id && isASVPerson(id);
 }
 function currentVetMonday(viewKey) {
   const cfg = store.CAL_VIEWS[viewKey];
@@ -415,6 +430,10 @@ function vetListHalf(iso, person, slot) {
   const isBlocked = locked || noEdit || (closed && !closureTool);
   const title = closed ? 'Clinique fermée' : info.title || '';
   return `<div class="cal-wg-half${stateCls}${lockCls}" data-date="${iso}" data-person="${person.id}" data-slot="${slot}" ${isBlocked ? 'data-action="locked"' : ''} style="${closed ? '' : info.style || ''}" tabindex="${isBlocked ? '-1' : '0'}" role="button" title="${escapeHTML(title)}" aria-label="${cellAriaLabel(iso, person.id, slot)}">${closed ? '' : info.html || (slot === 'M' ? 'Mat.' : 'A-m.')}</div>`;
+}
+
+function buildPhoneList(viewKey) {
+  return viewKey === 'asv-current' ? buildASVList(viewKey) : buildVetList(viewKey);
 }
 
 function buildVetList(viewKey) {
@@ -533,11 +552,190 @@ function buildVetList(viewKey) {
   return `${header}<div class="vw-list" style="--vw-people:${people.length}"><div class="vw-row vw-head"><span></span>${names}</div>${rows}</div>`;
 }
 
+const ASV_STATE_LABELS = {
+  opening: 'Ouverture',
+  closing: 'Fermeture',
+  demi: 'Demi-j.',
+  sick: 'Maladie',
+  accident: 'Accident',
+};
+
+function asvListHalf(iso, person, slot) {
+  if (!isPersonWorkingDay(person.id, new Date(`${iso}T00:00:00`)))
+    return '<div class="cal-wg-half cal-wg-half-nonworking" aria-hidden="true"></div>';
+  const closed = isClinicSlotClosed(iso, slot);
+  const [y, m] = iso.split('-').map(Number);
+  const locked = isMonthSigned(person.id, y, m - 1);
+  const noEdit = !_canEditSlot(person.id);
+  const info = cellRenderInfo(iso, person.id, slot);
+  const stateCls = !closed && info.stateClass ? ` cal-wg-half-${info.stateClass}` : '';
+  const lockCls = closed
+    ? ' cal-wg-half-clinic-closed'
+    : locked
+      ? ' cal-wg-half-locked'
+      : noEdit
+        ? ' cal-wg-half-readonly'
+        : '';
+  const isBlocked = closed || locked || noEdit;
+  const pendingShift =
+    info.stateClass === 'change-pending' && getSlotState(iso, person.id, slot) === 'present'
+      ? { O: 'Ouverture', F: 'Fermeture', D: 'Demi-j.' }[getSlotShiftType(iso, person.id, slot)]
+      : '';
+  const text = closed
+    ? ''
+    : pendingShift
+      ? `${pendingShift} ⏳`
+      : ASV_STATE_LABELS[info.stateClass] || info.html || (slot === 'M' ? 'Mat.' : 'A-m.');
+  return `<div class="cal-wg-half${stateCls}${lockCls}" data-date="${iso}" data-person="${person.id}" data-slot="${slot}" ${isBlocked ? 'data-action="locked"' : ''} style="${closed ? '' : info.style || ''}" tabindex="${isBlocked ? '-1' : '0'}" role="button" title="${escapeHTML(closed ? 'Clinique fermée' : info.title || '')}" aria-label="${cellAriaLabel(iso, person.id, slot)}">${text}</div>`;
+}
+
+function buildASVList(viewKey) {
+  const cfg = store.CAL_VIEWS[viewKey];
+  const { year, people } = cfg;
+  const month = cfg.navState.month;
+  const mode = asvPhoneMode();
+  const isMonth = mode === 'month';
+  const todayISO = fmtISO(today);
+  const monday = currentVetMonday(viewKey);
+  const days = weekDaysOf(monday, year);
+  const isPartner = isCurrentUserPartner();
+  const role = store.currentUser?.role;
+  const monthClosed = isMonthClosed(year, month);
+  const canClear = role !== 'asv' && role !== 'vet_employe';
+  const person =
+    people.find((p) => p.id === store.asvPhonePerson) || people.find((p) => p.id === ownASVId()) || people[0];
+  if (!person) return '<p>Aucune ASV.</p>';
+  const day = days.includes(store.asvPhoneDay) ? store.asvPhoneDay : days.includes(todayISO) ? todayISO : days[0];
+  const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const last = days[days.length - 1];
+  const weekLabel =
+    days[0].slice(0, 7) === last.slice(0, 7)
+      ? `${Number(days[0].slice(8))} – ${shortDay(last)}`
+      : `${shortDay(days[0])} – ${shortDay(last)}`;
+  const wdOf = (iso) => isoWeekday(new Date(`${iso}T00:00:00`));
+
+  const chips =
+    mode === 'team'
+      ? days
+          .map(
+            (iso) =>
+              `<button data-vw-date="${iso}" aria-pressed="${iso === day}">${WEEKDAY_SHORT[wdOf(iso)]} ${Number(iso.slice(8))}</button>`
+          )
+          .join('')
+      : people
+          .map(
+            (p) =>
+              `<button data-vw-person="${p.id}" aria-pressed="${p.id === person.id}" style="${p.id === person.id ? `background:${hexToRgba(p.color, 0.15)};border-color:${p.color};` : ''}color:${p.color};">${escapeHTML(p.short)}</button>`
+          )
+          .join('');
+  const canPaint = people.some((p) => _canEditSlot(p.id));
+  const closedForUser = monthClosed && !isPartner;
+  const tools = [
+    ['opening', '🟢 Ouv.'],
+    ['closing', '🌿 Ferm.'],
+    ['demi', '🩷 Demi-j.'],
+    ['conge', '🔵 Congé'],
+    ['maladie', '🤒 Maladie'],
+    ['accident', '🤕 Accident'],
+    ['erase', '🧹 Gomme'],
+  ]
+    .map(
+      ([t, label]) =>
+        `<button class="paint-tool${store.calMonthPaintMode === t ? ' active' : ''}" data-paint="${t}">${label}</button>`
+    )
+    .join('');
+
+  const header = `
+    <div class="cal-sticky-bar vw-bar">
+      <div class="vw-nav">
+        <button class="btn-icon" data-vw-nav="-1" aria-label="${isMonth ? 'Mois précédent' : 'Semaine précédente'}">←</button>
+        <div class="vw-title">${isMonth ? `${MONTH_NAMES[month]} ${year}` : weekLabel}${monthClosed ? ' <span title="Mois clôturé">🔒</span>' : ''}</div>
+        <button class="btn-icon" data-vw-nav="1" aria-label="${isMonth ? 'Mois suivant' : 'Semaine suivante'}">→</button>
+        ${cfg.todayNav ? `<button class="btn-icon" data-vw-today aria-label="Revenir à aujourd'hui">📍</button>` : ''}
+        <details class="vw-more">
+          <summary class="btn-icon" aria-label="Autres actions">⋯</summary>
+          <div class="vw-menu">
+            <button class="btn btn-sm" id="cal-undo-${viewKey}" ${store.UNDO_STACK.length === 0 ? 'disabled' : ''}>↩️ Annuler la dernière action</button>
+            ${isPartner ? `<button class="btn btn-sm" id="cal-lock-month-${viewKey}">${monthClosed ? '🔓 Réouvrir' : '🔒 Clôturer'} ${MONTH_NAMES[month].toLowerCase()} ${year}</button>` : ''}
+            ${canClear ? `<button class="btn btn-sm btn-danger" id="cal-clear-month-${viewKey}">🗑️ Vider ${MONTH_NAMES[month].toLowerCase()} ${year}</button>` : ''}
+          </div>
+        </details>
+      </div>
+      <div class="vw-seg">
+        <button data-vw-mode="team" aria-pressed="${mode === 'team'}">Équipe</button>
+        <button data-vw-mode="person" aria-pressed="${mode === 'person'}">Par ASV</button>
+        <button data-vw-mode="month" aria-pressed="${isMonth}">Mois</button>
+      </div>
+      <div class="vw-chips">${chips}</div>
+      ${!isMonth && canPaint ? `<div class="vw-tools vw-tools-asv"${closedForUser ? ' style="opacity:0.4;pointer-events:none;"' : ''}>${tools}</div>` : ''}
+    </div>`;
+
+  if (isMonth) {
+    const lead = isoWeekday(new Date(year, month, 1));
+    let cells = WEEKDAY_SHORT.map((d) => `<div class="vw-mh">${d}</div>`).join('');
+    if (lead < 6) cells += '<div class="vw-md"></div>'.repeat(lead);
+    for (let d = 1; d <= daysInMonth(year, month); d++) {
+      const date = new Date(year, month, d);
+      if (isSunday(date)) continue;
+      const iso = fmtISO(date);
+      const minis = SLOTS.map((slot) => {
+        const closed = isClinicSlotClosed(iso, slot);
+        const off = !isPersonWorkingDay(person.id, date);
+        const info = cellRenderInfo(iso, person.id, slot);
+        const cls = off ? 'nonworking' : closed ? 'clinic-closed' : info.stateClass;
+        return `<i class="cal-wg-half-${cls || 'empty'}" style="${closed || off ? '' : info.style || ''}"></i>`;
+      }).join('');
+      cells += `<button class="vw-md${iso === todayISO ? ' vw-today' : ''}${isoWeekday(date) === 5 ? ' vw-sat' : ''}${holidayName(iso) ? ' vw-holiday' : ''}" data-vw-open="${iso}" aria-label="Ouvrir la semaine du ${formatFR(iso)}">${d}${hasDayComment(iso) ? ' 💬' : ''}<span class="vw-mini vw-mini-asv">${minis}</span></button>`;
+    }
+    return `${header}<div class="vw-month">${cells}</div>${buildMonthTotalBar([person], year, month)}`;
+  }
+
+  const marksOf = (iso) => {
+    const early = getClinicEarlyClose(iso);
+    const hName = holidayName(iso);
+    return [hName ? escapeHTML(hName) : '', early ? `⏰ ${escapeHTML(early)}` : '', hasDayComment(iso) ? '💬' : '']
+      .filter(Boolean)
+      .join(' ');
+  };
+  const pair = (iso, p) => `<div class="vw-pair">${SLOTS.map((slot) => asvListHalf(iso, p, slot)).join('')}</div>`;
+  const [wy, wm, wd] = monday.split('-').map(Number);
+  const mondayDate = new Date(wy, wm - 1, wd);
+  const sundayISO = fmtISO(new Date(wy, wm - 1, wd + 6));
+  const alertBtn = (p) => {
+    const als = getWeekAlerts(p.id, sundayISO);
+    return als.length
+      ? `<button class="week-alert-btn" data-alert-person="${p.id}" data-alerts="${escapeHTML(JSON.stringify(als))}">⚠️ ${als.length}</button>`
+      : '';
+  };
+  let rows;
+  if (mode === 'team') {
+    const marks = marksOf(day);
+    rows =
+      (marks ? `<button class="vw-day vw-daynote" data-vw-day="${day}">${marks}</button>` : '') +
+      people
+        .map(
+          (p) =>
+            `<div class="vw-row"><div class="vw-day vw-who" style="color:${p.color};">${escapeHTML(p.short)}${alertBtn(p)}</div>${pair(day, p)}</div>`
+        )
+        .join('');
+  } else {
+    rows = days
+      .map((iso) => {
+        const cls = `${wdOf(iso) === 5 ? ' vw-sat' : ''}${holidayName(iso) ? ' vw-holiday' : ''}${iso === todayISO ? ' vw-today' : ''}`;
+        return `<div class="vw-row${cls}"><button class="vw-day" data-vw-day="${iso}">${WEEKDAY_SHORT[wdOf(iso)]} ${Number(iso.slice(8))}<small>${marksOf(iso)}</small></button>${pair(iso, person)}</div>`;
+      })
+      .join('');
+    const alert = alertBtn(person);
+    if (alert) rows += `<div class="vw-daynote">${alert}</div>`;
+  }
+  return `${header}<div class="vw-list vw-list-asv" style="--vw-people:1"><div class="vw-row vw-head"><span></span><div class="vw-pair"><div class="vw-name">Matin</div><div class="vw-name">Après-midi</div></div></div>${rows}</div>${buildWeekTotalBar(mode === 'team' ? people : [person], mondayDate)}`;
+}
+
 // Toucher un jour : commentaire et fermeture anticipée (lecture seule hors associés).
 function openVetDayPopover(iso, viewKey) {
   const backdrop = document.getElementById('popover-backdrop');
   const box = document.getElementById('popover-box');
-  const partner = isVetPartnerTools();
+  const partner = isVetPartnerTools() && viewKey.startsWith('vets');
   const comment = getDayComment(iso);
   const early = getClinicEarlyClose(iso);
   const canEarly = partner && !isClinicClosed(iso);
@@ -830,6 +1028,93 @@ function buildOvertimeRowCells(year, month, days, people) {
     </td>${hasSunday ? '<td class="cal-cell sunday-cell" colspan="2" aria-hidden="true"></td>' : ''}`;
   });
   return html;
+}
+
+function buildWeekTotalBar(people, _mondayOfWeek) {
+  let otBarHtml = '';
+  const isPresentWG = (iso, p) =>
+    getSlotState(iso, p.id, 'M') === 'present' || getSlotState(iso, p.id, 'AM') === 'present';
+  // Une seule ligne « Total » par semaine : pour chaque ASV, heures réalisées,
+  // heures sup / déficit et écart avec le prévisionnel. Tout est calculé sur la
+  // semaine complète (lundi → samedi), même à cheval sur deux mois.
+  const _mondayISO = fmtISO(_mondayOfWeek);
+  const weekEntries = people
+    .map((p) => {
+      const h = computeWeekTotalHours(p.id, _mondayOfWeek);
+      let ot = 0;
+      for (let i = 0; i < 6; i++) {
+        const iso = fmtISO(
+          new Date(_mondayOfWeek.getFullYear(), _mondayOfWeek.getMonth(), _mondayOfWeek.getDate() + i)
+        );
+        if (isPresentWG(iso, p))
+          ot += getDayAllOtH(iso, p.id) - getDayDeficitH(iso, p.id) + getOvertimeHours(iso, p.id);
+      }
+      const fcast = parseForecastHours(getForecastWeek(p.id, _mondayISO));
+      return { person: p, h, ot: roundTo15min(ot), fcast, delta: forecastDelta(h, fcast) };
+    })
+    .filter((e) => e.h || e.ot || e.delta !== null);
+  if (weekEntries.length > 0) {
+    const items = weekEntries
+      .map((e) => {
+        const over = !e.person.saturdayOnly && e.h >= WEEKLY_MAX_HOURS;
+        const tip = [
+          `${e.person.short} — ${formatHHMM(e.h)} réalisées`,
+          e.ot ? `${e.ot > 0 ? 'heures sup' : 'déficit'} ${signedHHMM(e.ot)}` : '',
+          e.delta !== null ? `prévu ${formatHHMM(e.fcast)}, écart ${signedHHMM(e.delta)}` : '',
+          over ? '⚠️ plafond 42h' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const otTag = e.ot
+          ? `<span class="wk-tag ${e.ot > 0 ? 'wk-tag-sup' : 'wk-tag-def'}">${e.ot > 0 ? 'sup' : 'déf.'} ${signedHHMM(e.ot)}</span>`
+          : '';
+        return (
+          `<span class="wk-item" title="${escapeHTML(tip)}">` +
+          `<span class="wk-name" style="color:${e.person.color};">${escapeHTML(e.person.short)}</span>` +
+          `<span class="wk-h${over ? ' wk-h-over' : ''}">${formatHHMM(e.h)}${over ? ' ⚠️' : ''}</span>` +
+          otTag +
+          forecastTagHtml(e.delta) +
+          `</span>`
+        );
+      })
+      .join('');
+    otBarHtml = `<div class="cal-wg-week-ot wk-total"><span class="wk-total-lbl">Total</span>${items}</div>`;
+  }
+  return otBarHtml;
+}
+
+function buildMonthTotalBar(people, year, month) {
+  const nbDays = daysInMonth(year, month);
+  let monthTotalHtml = '';
+  const monthTotals = people
+    .map((p) => {
+      let h = 0;
+      for (let d = 1; d <= nbDays; d++) {
+        const dt = new Date(year, month, d);
+        if (isSunday(dt)) continue;
+        const iso = fmtISO(dt);
+        const isPresent = getSlotState(iso, p.id, 'M') === 'present' || getSlotState(iso, p.id, 'AM') === 'present';
+        if (!isPresent) continue;
+        h +=
+          getDayNominal(iso, p.id) + getDayAllOtH(iso, p.id) - getDayDeficitH(iso, p.id) + getOvertimeHours(iso, p.id);
+      }
+      const roundedH = Math.round(h * 100) / 100;
+      const fcast = forecastMonthTotal((mondayISO) => getForecastWeek(p.id, mondayISO), year, month);
+      return { person: p, h: roundedH, fcast, delta: forecastDelta(roundedH, fcast) };
+    })
+    .filter((e) => e.h > 0 || e.delta !== null);
+  if (monthTotals.length > 0) {
+    const parts = monthTotals
+      .map(
+        (e) =>
+          `<span class="wk-item"${e.delta !== null ? ` title="Prévu ${formatHHMM(e.fcast)}, écart ${signedHHMM(e.delta)}"` : ''}>` +
+          `<span class="wk-name" style="color:${e.person.color};">${escapeHTML(e.person.short)}</span>` +
+          `<span class="wk-h">${formatHHMM(e.h)}</span>${forecastTagHtml(e.delta)}</span>`
+      )
+      .join('');
+    monthTotalHtml = `<div class="cal-wg-week-ot cal-month-total-bar wk-total"><span class="cal-month-total-lbl">Total du mois</span>${parts}</div>`;
+  }
+  return monthTotalHtml;
 }
 
 function buildWeekGrid(year, month, people) {
@@ -1192,56 +1477,8 @@ function buildWeekGrid(year, month, people) {
       // Barre heures ASV : toutes les semaines (y compris la dernière sans dimanche dans ce mois)
       let otBarHtml = '';
       if (isASV) {
-        const isPresentWG = (iso, p) =>
-          getSlotState(iso, p.id, 'M') === 'present' || getSlotState(iso, p.id, 'AM') === 'present';
-        // Une seule ligne « Total » par semaine : pour chaque ASV, heures réalisées,
-        // heures sup / déficit et écart avec le prévisionnel. Tout est calculé sur la
-        // semaine complète (lundi → samedi), même à cheval sur deux mois.
         const _firstDay = weekDays.find((d) => d !== null);
-        const _mondayOfWeek = getWeekMondayDate(new Date(year, month, _firstDay));
-        const _mondayISO = fmtISO(_mondayOfWeek);
-        const weekEntries = people
-          .map((p) => {
-            const h = computeWeekTotalHours(p.id, _mondayOfWeek);
-            let ot = 0;
-            for (let i = 0; i < 6; i++) {
-              const iso = fmtISO(
-                new Date(_mondayOfWeek.getFullYear(), _mondayOfWeek.getMonth(), _mondayOfWeek.getDate() + i)
-              );
-              if (isPresentWG(iso, p))
-                ot += getDayAllOtH(iso, p.id) - getDayDeficitH(iso, p.id) + getOvertimeHours(iso, p.id);
-            }
-            const fcast = parseForecastHours(getForecastWeek(p.id, _mondayISO));
-            return { person: p, h, ot: roundTo15min(ot), fcast, delta: forecastDelta(h, fcast) };
-          })
-          .filter((e) => e.h || e.ot || e.delta !== null);
-        if (weekEntries.length > 0) {
-          const items = weekEntries
-            .map((e) => {
-              const over = !e.person.saturdayOnly && e.h >= WEEKLY_MAX_HOURS;
-              const tip = [
-                `${e.person.short} — ${formatHHMM(e.h)} réalisées`,
-                e.ot ? `${e.ot > 0 ? 'heures sup' : 'déficit'} ${signedHHMM(e.ot)}` : '',
-                e.delta !== null ? `prévu ${formatHHMM(e.fcast)}, écart ${signedHHMM(e.delta)}` : '',
-                over ? '⚠️ plafond 42h' : '',
-              ]
-                .filter(Boolean)
-                .join(' · ');
-              const otTag = e.ot
-                ? `<span class="wk-tag ${e.ot > 0 ? 'wk-tag-sup' : 'wk-tag-def'}">${e.ot > 0 ? 'sup' : 'déf.'} ${signedHHMM(e.ot)}</span>`
-                : '';
-              return (
-                `<span class="wk-item" title="${escapeHTML(tip)}">` +
-                `<span class="wk-name" style="color:${e.person.color};">${escapeHTML(e.person.short)}</span>` +
-                `<span class="wk-h${over ? ' wk-h-over' : ''}">${formatHHMM(e.h)}${over ? ' ⚠️' : ''}</span>` +
-                otTag +
-                forecastTagHtml(e.delta) +
-                `</span>`
-              );
-            })
-            .join('');
-          otBarHtml = `<div class="cal-wg-week-ot wk-total"><span class="wk-total-lbl">Total</span>${items}</div>`;
-        }
+        otBarHtml = buildWeekTotalBar(people, getWeekMondayDate(new Date(year, month, _firstDay)));
       }
 
       return `<div class="cal-wg-week-block"><div class="cal-wg-week">${labelColHtml}${headerCols}${personRowsHtml}</div>${otBarHtml}</div>`;
@@ -1250,37 +1487,7 @@ function buildWeekGrid(year, month, people) {
 
   let monthTotalHtml = '';
   if (isASV) {
-    const monthTotals = people
-      .map((p) => {
-        let h = 0;
-        for (let d = 1; d <= nbDays; d++) {
-          const dt = new Date(year, month, d);
-          if (isSunday(dt)) continue;
-          const iso = fmtISO(dt);
-          const isPresent = getSlotState(iso, p.id, 'M') === 'present' || getSlotState(iso, p.id, 'AM') === 'present';
-          if (!isPresent) continue;
-          h +=
-            getDayNominal(iso, p.id) +
-            getDayAllOtH(iso, p.id) -
-            getDayDeficitH(iso, p.id) +
-            getOvertimeHours(iso, p.id);
-        }
-        const roundedH = Math.round(h * 100) / 100;
-        const fcast = forecastMonthTotal((mondayISO) => getForecastWeek(p.id, mondayISO), year, month);
-        return { person: p, h: roundedH, fcast, delta: forecastDelta(roundedH, fcast) };
-      })
-      .filter((e) => e.h > 0 || e.delta !== null);
-    if (monthTotals.length > 0) {
-      const parts = monthTotals
-        .map(
-          (e) =>
-            `<span class="wk-item"${e.delta !== null ? ` title="Prévu ${formatHHMM(e.fcast)}, écart ${signedHHMM(e.delta)}"` : ''}>` +
-            `<span class="wk-name" style="color:${e.person.color};">${escapeHTML(e.person.short)}</span>` +
-            `<span class="wk-h">${formatHHMM(e.h)}</span>${forecastTagHtml(e.delta)}</span>`
-        )
-        .join('');
-      monthTotalHtml = `<div class="cal-wg-week-ot cal-month-total-bar wk-total"><span class="cal-month-total-lbl">Total du mois</span>${parts}</div>`;
-    }
+    monthTotalHtml = buildMonthTotalBar(people, year, month);
   }
 
   return `<div class="cal-wg${isASV ? '' : ' cal-wg--vet'}">${head}${legendHtml}${weekBlocksHtml}</div>${monthTotalHtml}`;
@@ -1595,8 +1802,8 @@ function renderCalendarView(viewKey) {
   // eslint-disable-next-line no-unsanitized/property
   container.innerHTML = `
     ${
-      usesVetList(viewKey)
-        ? buildVetList(viewKey)
+      usesPhoneList(viewKey)
+        ? buildPhoneList(viewKey)
         : `${buildCalendarToolbar(viewKey)}
     ${buildCalendarGrid(viewKey)}`
     }
@@ -1723,6 +1930,16 @@ function startDrag(cell, isTouch = false) {
       store.calMonthPaintMode === 'presence')
   ) {
     paintValue = 'present';
+    // Liste mobile : retoucher un poste avec le même outil l'efface (comme la gomme).
+    const shift = { opening: 'O', closing: 'F', demi: 'D' }[store.calMonthPaintMode];
+    if (
+      isASVDrag &&
+      shift &&
+      cell.closest('.vw-list') &&
+      getSlotState(iso, personId, slot) === 'present' &&
+      getSlotShiftType(iso, personId, slot) === shift
+    )
+      paintValue = 'empty';
   } else if (
     isToolDrag &&
     (store.calMonthPaintMode === 'conge' ||
@@ -1801,7 +2018,8 @@ function applyPaint(cell, value) {
     return;
   }
   dragCtx.touched.add(`${iso}|${personId}|${slot}`);
-  if (dragCtx.inList && dragCtx.vetTool && value === 'empty') {
+  const listErase = dragCtx.inList && value === 'empty' && dragCtx.paintMode && dragCtx.paintMode !== 'erase';
+  if (listErase) {
     eraseSingleSlot(personId, iso, slot);
   } else if (dragCtx.paintMode === 'opening') {
     setSlotState(iso, personId, slot, 'present');
@@ -1847,6 +2065,7 @@ function applyPaint(cell, value) {
   }
   // Vue mensuelle ASV : toute modification dans les 14 prochains jours → approbation vétérinaire
   if (
+    !listErase &&
     dragCtx.paintMode &&
     dragCtx.paintMode !== 'erase' &&
     dragCtx.paintMode !== 'maladie' &&
@@ -2365,7 +2584,7 @@ function openDaySidebar(iso, viewKey) {
 function initCalendarInteractions() {
   // Rotation ou redimensionnement : repasser de la liste à la grille (et inversement).
   PHONE_QUERY?.addEventListener('change', () => {
-    ['vets-current', 'vets-forecast'].forEach((viewKey) => {
+    ['vets-current', 'vets-forecast', 'asv-current'].forEach((viewKey) => {
       if (document.querySelector(`[data-cal-view="${viewKey}"] .cal-sticky-bar`)) renderCalendarView(viewKey);
     });
   });
@@ -2699,21 +2918,32 @@ function initCalendarInteractions() {
     const vwNav = e.target.closest('[data-vw-nav]');
     if (vwNav) {
       const delta = Number(vwNav.dataset.vwNav);
-      return store.vetPhoneMode === 'month' ? changeMonth(viewKey, delta) : shiftVetWeek(viewKey, delta);
+      return phoneMode(viewKey) === 'month' ? changeMonth(viewKey, delta) : shiftVetWeek(viewKey, delta);
     }
     if (e.target.closest('[data-vw-today]')) {
       store.vetWeekMonday[viewKey] = null;
+      store.asvPhoneDay = null;
       return goToToday(viewKey);
     }
     const vwMode = e.target.closest('[data-vw-mode]');
     if (vwMode) {
-      store.vetPhoneMode = vwMode.dataset.vwMode;
+      if (viewKey === 'asv-current') store.asvPhoneMode = vwMode.dataset.vwMode;
+      else store.vetPhoneMode = vwMode.dataset.vwMode;
       return renderCalendarView(viewKey);
     }
     const vwOpen = e.target.closest('[data-vw-open]');
     if (vwOpen) {
-      store.vetPhoneMode = 'week';
+      if (viewKey === 'asv-current') {
+        store.asvPhoneMode = 'person';
+        store.asvPhoneDay = vwOpen.dataset.vwOpen;
+      } else store.vetPhoneMode = 'week';
       store.vetWeekMonday[viewKey] = fmtISO(getWeekMondayDate(new Date(`${vwOpen.dataset.vwOpen}T00:00:00`)));
+      return renderCalendarView(viewKey);
+    }
+    const vwPick = e.target.closest('[data-vw-person],[data-vw-date]');
+    if (vwPick) {
+      if (vwPick.dataset.vwPerson) store.asvPhonePerson = vwPick.dataset.vwPerson;
+      else store.asvPhoneDay = vwPick.dataset.vwDate;
       return renderCalendarView(viewKey);
     }
     const vwDay = e.target.closest('[data-vw-day]');
