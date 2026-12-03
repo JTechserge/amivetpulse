@@ -534,7 +534,9 @@ function openManageUsersModal() {
     if (e.target === backdrop) close();
   };
 
-  fetch(`${SUPABASE_FUNCTIONS_URL}manage-users`, {
+  // En local, la liste passe par le relais de vite.config.js (lecture seule).
+  const listUrl = import.meta.env.DEV ? '/__dev/collaborateurs' : `${SUPABASE_FUNCTIONS_URL}manage-users`;
+  fetch(listUrl, {
     method: 'POST',
     headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ action: 'list' }),
@@ -902,8 +904,14 @@ function openManageUsersModal() {
       };
     })
     .catch((err) => {
+      // fetch lève une TypeError quand le serveur ne peut pas être joint.
+      const reason =
+        err instanceof TypeError
+          ? 'Impossible de charger la liste. Vérifiez votre connexion internet, puis réessayez.'
+          : `Impossible de charger la liste : ${err.message}`;
+      console.warn(err);
       // eslint-disable-next-line no-unsanitized/property
-      box.innerHTML = `<h3>👥 Collaborateurs</h3><p class="text-muted">Impossible de charger la liste : ${escapeHTML(err.message)}.</p><div class="modal-actions"><button class="btn" id="modal-cancel">Fermer</button></div>`;
+      box.innerHTML = `<h3>👥 Gestion des collaborateurs</h3><p class="text-muted">${escapeHTML(reason)}</p><div class="modal-actions"><button class="btn" id="modal-cancel">Fermer</button></div>`;
       box.querySelector('#modal-cancel').onclick = close;
     });
 }

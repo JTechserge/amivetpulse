@@ -13,7 +13,40 @@ function appVersion() {
   }
 }
 
+// `npm run dev` seulement. manage-users n'accepte que l'origine de production
+// (CORS) : ce relais permet de LIRE la liste des collaborateurs en local. Le
+// corps est figé sur `list` : aucun compte réel n'est modifiable par ce chemin.
+// Les droits restent vérifiés par la fonction (jeton de l'utilisateur transmis).
+function devCollaboratorsList() {
+  return {
+    name: 'dev-collaborators-list',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__dev/collaborateurs', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          const upstream = await fetch('https://ubowqtowyqmpraoxbaoo.supabase.co/functions/v1/manage-users', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              authorization: req.headers.authorization ?? '',
+              apikey: req.headers.apikey ?? '',
+            },
+            body: JSON.stringify({ action: 'list' }),
+          });
+          res.statusCode = upstream.status;
+          res.end(await upstream.text());
+        } catch {
+          res.statusCode = 502;
+          res.end(JSON.stringify({ error: 'Serveur injoignable' }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [devCollaboratorsList()],
   root: 'src',
   base: '/amivetpulse/',
   publicDir: '../public',
