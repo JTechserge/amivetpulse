@@ -292,6 +292,7 @@ function buildCalendarToolbar(viewKey) {
     </div>`
       : '';
   return `
+    <div class="cal-sticky-bar">
     <div class="cal-toolbar">
       <div class="cal-month-nav">
         <button class="btn-icon" id="cal-prev-${viewKey}" aria-label="Mois précédent">←</button>
@@ -307,6 +308,7 @@ function buildCalendarToolbar(viewKey) {
       </div>
     </div>
     ${paintBar}
+    </div>
   `;
 }
 
