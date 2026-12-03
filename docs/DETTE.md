@@ -58,9 +58,9 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 - **Conséquence** : le guide (source unique `supabase/functions/_shared/user-guide.js`, corrigé le 01/10/2026) et l'écran se contredisent ; l'utilisateur lit l'écran en premier.
 - **Coût de la laisser** : confusion à chaque nouvel arrivant ; correction de quelques lignes, à faire par rôle.
 
-#### « Gérer les collaborateurs » s'affiche aux associés mais leur est refusé
+#### « Gestion des collaborateurs » s'affiche aux associés mais leur est refusé
 
-- **Quoi** : l'entrée ⚙️ → 👥 Gérer les collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
+- **Quoi** : l'entrée ⚙️ → 👥 Gestion des collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
 - **Où** : menu construit par `buildSettingsMenuHtml` (`src/settings.js`) sur `canAccessSettings` ; garde serveur dans `supabase/functions/manage-users/index.ts`.
 - **Conséquence** : un associé croit pouvoir inviter quelqu'un et tombe sur une erreur. Le guide indique désormais « (admin) ».
 - **Coût de la laisser** : faible ; masquer l'entrée hors admin, ou décider que les associés peuvent inviter (décision de Jérémie, touche la sécurité).

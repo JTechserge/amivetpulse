@@ -272,7 +272,7 @@ function openColorPickerModal() {
   box.className = 'modal-box';
   // eslint-disable-next-line no-unsanitized/property
   box.innerHTML = `
-    <h3>🎨 Couleurs des associés et des ASV</h3>
+    <h3>🎨 Couleurs des collaborateurs</h3>
     <p>Le vert, le rouge, le bleu foncé, le jaune et le blanc restent réservés aux indicateurs de statut (présent / congé validé / congé en attente / férié / vide).</p>
     <p class="settings-section-label" style="padding:0;margin-bottom:8px;">Vétérinaires</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
@@ -1668,28 +1668,14 @@ function openCalendarSyncModal() {
 function buildSettingsMenuHtml() {
   const isVet = _canAccessSettings();
   const isAdmin = store.currentUser?.role === 'admin';
-  const userName = store.currentUser?.display_name || store.currentUser?.email || '';
   return `
     ${
       isVet
         ? `
       <div class="settings-desktop-only">
-        <div class="settings-section-label">Personnalisation</div>
-        <button id="action-colors" role="menuitem">🎨 Couleurs des associés</button>
-        <hr>
-        <div class="settings-section-label">Synchronisation</div>
-        <button id="action-calendar-sync" role="menuitem">📅 Synchronisation calendrier</button>
-        <hr>
-        <div class="settings-section-label">Données</div>
-        <button id="action-export" role="menuitem">⬇️ Exporter JSON</button>
-        <button id="action-import" role="menuitem">⬆️ Importer JSON</button>
-        <input type="file" id="import-file-input" accept="application/json" class="hidden" aria-hidden="true">
-        <hr>
+        <button id="action-colors" role="menuitem">🎨 Couleurs des collaborateurs</button>
       </div>
-      <div class="settings-section-label">Collaborateurs</div>
-      <button id="action-manage-users" role="menuitem">👥 Gérer les collaborateurs</button>
-      <hr>
-      <div class="settings-section-label">Fonctionnalités</div>
+      <button id="action-manage-users" role="menuitem">👥 Gestion des collaborateurs</button>
       <button id="action-feature-esignature" class="settings-feature" role="menuitemcheckbox" aria-checked="false">
         <span>✍️ Signature électronique</span><span class="settings-feature-state"></span>
       </button>
@@ -1701,21 +1687,20 @@ function buildSettingsMenuHtml() {
       isAdmin
         ? `
       <div class="settings-desktop-only">
-        <div class="settings-section-label">Mode d'affichage</div>
+        <button id="action-calendar-sync" role="menuitem">📅 Synchronisation calendrier</button>
+        <button id="action-export" role="menuitem">⬇️ Exporter JSON</button>
+        <button id="action-import" role="menuitem">⬆️ Importer JSON</button>
+        <input type="file" id="import-file-input" accept="application/json" class="hidden" aria-hidden="true">
         <button id="action-toggle-view" role="menuitem">👁 ${store.adminViewMode === 'asv' ? 'Passer en vue Vétérinaires' : 'Passer en vue ASV'}</button>
         <hr>
       </div>
     `
         : ''
     }
-    <div class="settings-section-label">Notifications</div>
     <button id="action-notifications" role="menuitem">🔔 Notifications</button>
-    <hr>
-    <div class="settings-section-label">Aide</div>
     <button id="action-help" role="menuitem">❓ Guide utilisateur & FAQ</button>
     <button id="action-feedback" role="menuitem">🚩 Signaler un problème</button>
     <hr>
-    <div class="settings-section-label">Mon compte${userName ? ` — ${escapeHTML(userName)}` : ''}</div>
     <button id="action-change-password" role="menuitem">🔑 Changer mon mot de passe</button>
     <button id="action-logout" class="danger" role="menuitem">🚪 Se déconnecter</button>
   `;
@@ -1784,6 +1769,29 @@ function initSettingsMenu() {
       },
       { signal }
     );
+    document.getElementById('action-manage-users').addEventListener(
+      'click',
+      () => {
+        menu.classList.remove('open');
+        openManageUsersModal();
+      },
+      { signal }
+    );
+    document.getElementById('action-feature-esignature').addEventListener(
+      'click',
+      () => {
+        _snapshotBeforeChange();
+        const on = toggleFeature(store.DATA.slots, FEATURE_ESIGNATURE);
+        _saveData(false);
+        refreshFeatureToggles();
+        _renderCurrentView();
+        showToast(`Signature électronique ${on ? 'activée' : 'désactivée'}`, '✍️');
+      },
+      { signal }
+    );
+  }
+
+  if (store.currentUser?.role === 'admin') {
     document.getElementById('action-calendar-sync').addEventListener(
       'click',
       () => {
@@ -1842,29 +1850,6 @@ function initSettingsMenu() {
       },
       { signal }
     );
-    document.getElementById('action-manage-users').addEventListener(
-      'click',
-      () => {
-        menu.classList.remove('open');
-        openManageUsersModal();
-      },
-      { signal }
-    );
-    document.getElementById('action-feature-esignature').addEventListener(
-      'click',
-      () => {
-        _snapshotBeforeChange();
-        const on = toggleFeature(store.DATA.slots, FEATURE_ESIGNATURE);
-        _saveData(false);
-        refreshFeatureToggles();
-        _renderCurrentView();
-        showToast(`Signature électronique ${on ? 'activée' : 'désactivée'}`, '✍️');
-      },
-      { signal }
-    );
-  }
-
-  if (store.currentUser?.role === 'admin') {
     document.getElementById('action-toggle-view').addEventListener(
       'click',
       () => {

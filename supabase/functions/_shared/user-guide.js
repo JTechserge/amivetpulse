@@ -195,7 +195,7 @@ const sectionRoutineAssocie = {
         },
         {
           title: 'Demander les signatures',
-          html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV. Panneau visible si ⚙️ Réglages > Fonctionnalités > Signature électronique est activée.',
+          html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV. Panneau visible si ⚙️ → Signature électronique est activée.',
         },
         {
           title: 'Suivre et clôturer',
@@ -331,7 +331,7 @@ const sectionScenariosAssocie = {
       title: 'Faire signer une feuille de présence',
       steps: [
         "Vérifier toutes les semaines du mois pour l'ASV concernée",
-        '⚙️ Réglages > Fonctionnalités : activer la signature électronique si elle ne l’est pas',
+        '⚙️ → activer la <strong>✍️ Signature électronique</strong> si elle ne l’est pas',
         '🐾 ASV > Calendrier mensuel → se placer sur le mois',
         "En bas de page, panneau <strong>« ✍️ Feuille de présence — [mois] »</strong> → <strong>📧 Demander la signature</strong> en face de l'ASV",
         "L'ASV reçoit un email avec le récapitulatif détaillé ; le lien est à usage unique et valable 7 jours",
@@ -362,7 +362,7 @@ const sectionScenariosAssocie = {
       t: 'scenario',
       title: 'Inviter un nouveau collaborateur (admin)',
       steps: [
-        '⚙️ → <strong>👥 Gérer les collaborateurs</strong>',
+        '⚙️ → <strong>👥 Gestion des collaborateurs</strong>',
         "Renseigner le prénom, l'email et le rôle : Vétérinaire associé, Vétérinaire salarié, ASV ou Admin",
         'Pour une ASV : nom de famille et temps de travail (Temps plein, 3/4 temps, Mi-temps, Certains jours)',
         "Cliquer <strong>📧 Envoyer l'invitation</strong> : le collaborateur reçoit un email avec son lien de connexion et ce guide, adapté à son rôle",
@@ -374,7 +374,7 @@ const sectionScenariosAssocie = {
       t: 'scenario',
       title: 'Retirer un collaborateur (admin)',
       steps: [
-        '⚙️ → 👥 Gérer les collaborateurs',
+        '⚙️ → 👥 Gestion des collaborateurs',
         '<strong>🗑️</strong> supprime uniquement le compte de connexion : le planning et la ligne du calendrier sont conservés, on peut réinviter la personne',
         "<strong>💣</strong> supprime définitivement le collaborateur et toutes ses données (planning, compte, prévisionnel, ajustements CP…). Une seconde confirmation est demandée s'il a des feuilles signées",
       ],
@@ -607,10 +607,10 @@ const sectionFeaturesAssocie = {
         { icon: '🎨', title: 'Couleurs', html: "Couleur d'affichage de chaque vétérinaire et de chaque ASV." },
         {
           icon: '📅',
-          title: 'Synchronisation calendrier',
+          title: 'Synchronisation calendrier (admin)',
           html: "Votre lien iCal personnel (Google Agenda, Apple Calendrier, Outlook) et l'envoi vers iCloud.",
         },
-        { icon: '⬇️', title: 'Export / Import', html: 'Sauvegarde complète en JSON et restauration.' },
+        { icon: '⬇️', title: 'Export / Import (admin)', html: 'Sauvegarde complète en JSON et restauration.' },
         {
           icon: '🚩',
           title: 'Signaler un problème',
@@ -672,7 +672,7 @@ const faqAssocie = [
   },
   {
     q: 'Comment inviter un nouveau collaborateur ?',
-    a: "(admin) ⚙️ → 👥 Gérer les collaborateurs → prénom, email, rôle et, pour une ASV, temps de travail → <strong>📧 Envoyer l'invitation</strong>. L'email contient le lien de connexion et ce guide, adapté au rôle.",
+    a: "(admin) ⚙️ → 👥 Gestion des collaborateurs → prénom, email, rôle et, pour une ASV, temps de travail → <strong>📧 Envoyer l'invitation</strong>. L'email contient le lien de connexion et ce guide, adapté au rôle.",
   },
   {
     q: 'Quelle différence entre 🗑️ et 💣 dans la liste des collaborateurs ?',
@@ -680,7 +680,7 @@ const faqAssocie = [
   },
   {
     q: 'Comment synchroniser avec Google Agenda ou Apple Calendrier ?',
-    a: "⚙️ → <strong>📅 Synchronisation calendrier</strong> (sur ordinateur) → <strong>Générer mon lien</strong> → <strong>Copier le lien</strong> et l'ajouter à votre calendrier (Google : « Autres agendas » → « À partir de l'URL » ; Apple : « S'abonner à un calendrier »).",
+    a: "(admin) ⚙️ → <strong>📅 Synchronisation calendrier</strong> (sur ordinateur) → <strong>Générer mon lien</strong> → <strong>Copier le lien</strong> et l'ajouter à votre calendrier (Google : « Autres agendas » → « À partir de l'URL » ; Apple : « S'abonner à un calendrier »).",
   },
   {
     q: 'Comment publier une annonce ?',
@@ -692,7 +692,7 @@ const faqAssocie = [
   },
   {
     q: 'Comment exporter les données ?',
-    a: '⚙️ → <strong>Exporter JSON</strong> (sur ordinateur). Pour restaurer : <strong>Importer JSON</strong> et choisir le fichier.',
+    a: '(admin) ⚙️ → <strong>Exporter JSON</strong> (sur ordinateur). Pour restaurer : <strong>Importer JSON</strong> et choisir le fichier.',
   },
 ];
 

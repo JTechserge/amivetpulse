@@ -43,7 +43,7 @@ describe('contenu par rôle', () => {
     for (const role of ['vet_employe', 'asv']) {
       const txt = appText(role);
       expect(txt).not.toContain('✓ Approuver');
-      expect(txt).not.toContain('Gérer les collaborateurs');
+      expect(txt).not.toContain('Gestion des collaborateurs');
       expect(txt).not.toContain('Demander la signature');
     }
   });
