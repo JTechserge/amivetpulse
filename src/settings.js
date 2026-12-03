@@ -33,12 +33,15 @@ import {
   REMOVED_AUTHOR_LABEL,
 } from './lib/collaborator-removal.js';
 import {
+  annualHoursFromFraction,
+  annualHoursOf,
   checkedDaySelector,
   dayCheckboxesHtml,
   daySelector,
   fractionFromDays,
   percentForDisplay,
   presetForFraction,
+  resolveAnnualHours,
   resolveTimeFraction,
   timeFractionRejectReason,
 } from './lib/time-fraction.js';
@@ -969,8 +972,30 @@ function buildTimeFractionUI(personId, forRole) {
         <input type="number" id="edit-tf-pct" min="10" max="100" step="5" value="${customPct}" style="width:80px;padding:6px 8px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;">
         <span style="font-size:13px;">% du temps plein</span>
       </div>
-      <p id="edit-tf-summary" class="text-muted" style="font-size:12px;margin:2px 0 0;">${_tfSummaryText(cur)}</p>
+      <p id="edit-tf-summary" class="text-muted" style="font-size:12px;margin:2px 0 8px;">${_tfSummaryText(cur)}</p>
+      <label class="text-muted" for="edit-annual-hours" style="font-size:12px;display:block;margin-bottom:4px;">Total des heures annuelles</label>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <input type="text" inputmode="decimal" id="edit-annual-hours" data-manual="${p?.annualHours != null ? '1' : ''}" value="${_annualInputValue(annualHoursOf(p))}" style="width:100px;padding:6px 8px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;">
+        <span style="font-size:13px;">h/an</span>
+        <button type="button" class="btn" id="edit-annual-auto" style="font-size:12px;">Revenir au calcul automatique</button>
+      </div>
+      <p id="edit-annual-hint" class="text-muted" style="font-size:12px;margin:4px 0 0;"></p>
     </div>`;
+}
+
+function _annualInputValue(hours) {
+  return String(Math.round(hours * 100) / 100).replace('.', ',');
+}
+
+/**
+ * Le total annuel à enregistrer : { hours, error }. hours null = calcul
+ * automatique. Un total affiché mais jamais tapé n'est pas une saisie : sans
+ * cela, enregistrer une simple couleur figerait la valeur calculée arrondie.
+ */
+function _readAnnualHoursUI(box) {
+  const input = box.querySelector('#edit-annual-hours');
+  if (!input?.dataset.manual) return { hours: null, error: null };
+  return resolveAnnualHours(input.value);
 }
 
 function _tfSummaryText(fraction) {
@@ -989,10 +1014,42 @@ function _checkedDays(box, scope) {
 
 function wireTimeFractionUI(box, personId) {
   if (!box.querySelector('#edit-tf-block')) return;
+  const annualInput = box.querySelector('#edit-annual-hours');
+  const refreshAnnualHint = () => {
+    const manual = !!annualInput.dataset.manual;
+    const { hours, error } = _readAnnualHoursUI(box);
+    const hint = box.querySelector('#edit-annual-hint');
+    box.querySelector('#edit-annual-auto').style.display = manual ? '' : 'none';
+    hint.style.color = error ? '#B91C1C' : '';
+    const fraction = hours !== null ? hours / annualHoursFromFraction(1) : _readTimeFractionUI(box, personId)?.fraction;
+    if (fraction != null) box.querySelector('#edit-tf-summary').textContent = _tfSummaryText(fraction);
+    if (error) hint.textContent = error;
+    else if (hours === null)
+      hint.textContent = 'Calcul automatique selon le temps de travail. Tapez une valeur pour la remplacer.';
+    else
+      hint.textContent =
+        'Valeur manuelle : utilisée dans tous les calculs. Choisir un temps de travail ci-dessus la remplace.';
+  };
+  // Choisir un temps de travail revient au total calculé ; on peut ensuite le retaper.
+  const setAutoAnnual = (fraction) => {
+    annualInput.dataset.manual = '';
+    annualInput.value = _annualInputValue(annualHoursFromFraction(fraction));
+    refreshAnnualHint();
+  };
+  annualInput.addEventListener('input', () => {
+    annualInput.dataset.manual = '1';
+    refreshAnnualHint();
+  });
+  box.querySelector('#edit-annual-auto').addEventListener('click', () => {
+    const r = _readTimeFractionUI(box, personId);
+    setAutoAnnual(r?.fraction ?? personOf(personId)?.timeFraction);
+  });
+  refreshAnnualHint();
   const updateSummary = () => {
     const r = _readTimeFractionUI(box, personId);
     if (!r) return;
     box.querySelector('#edit-tf-summary').textContent = _tfSummaryText(r.fraction);
+    setAutoAnnual(r.fraction);
   };
   box.querySelectorAll('.edit-tf-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1166,7 +1223,8 @@ function openEditUserModal(userId, users, onBack) {
     // Même garde qu'à l'invitation, et pour la même raison : la mise à jour part
     // sur le réseau avant que la fraction soit écrite en local.
     const tfResult = role === 'asv' && personId ? _readTimeFractionUI(box, personId) : null;
-    const tfReason = timeFractionRejectReason(tfResult);
+    const annual = _readAnnualHoursUI(box);
+    const tfReason = timeFractionRejectReason(tfResult) ?? (tfResult ? annual.error : null);
     if (tfReason) {
       errEl.textContent = tfReason;
       errEl.style.display = 'block';
@@ -1189,6 +1247,7 @@ function openEditUserModal(userId, users, onBack) {
           if (tfResult) {
             changes.timeFraction = tfResult.fraction;
             changes.workingDays = tfResult.workingDays;
+            changes.annualHours = annual.hours;
           }
         }
         const failure = await saveASVPersonChanges(rosterPerson, changes, opened.updatedAt);
@@ -1216,6 +1275,8 @@ function openEditUserModal(userId, users, onBack) {
         throw new Error(e.error || `Erreur ${res.status}`);
       }
       showToast('Collaborateur mis à jour', '✅');
+      // Les quotas affichés derrière la fenêtre doivent suivre tout de suite.
+      _renderCurrentView();
       onBack();
     } catch (e) {
       errEl.textContent = e.message;

@@ -18,7 +18,7 @@
    rien changé, et la valeur courante est rendue INTACTE.
    ================================================================ */
 
-import { ASV_STD_SAT_SECOND, ASV_STD_WEEKDAY_AVG } from './pay-constants.js';
+import { ANNUAL_FULLTIME_HOURS, ASV_STD_SAT_SECOND, ASV_STD_WEEKDAY_AVG, WEEKLY_MAX_HOURS } from './pay-constants.js';
 
 /** Durée hebdomadaire d'un temps plein, dénominateur de toute fraction. */
 export const FULLTIME_WEEKLY_HOURS = 35;
@@ -191,4 +191,41 @@ export function resolveTimeFraction({ preset, percentValue, checkedDays, current
   return unchanged
     ? { fraction: currentFraction, workingDays: currentWorkingDays ?? null }
     : { fraction: candidate, workingDays };
+}
+
+/** Plafond d'une saisie annuelle : 52 semaines au maximum hebdomadaire. Miroir du CHECK en base. */
+export const ANNUAL_HOURS_MAX = 52 * WEEKLY_MAX_HOURS;
+
+/** Heures annuelles calculées depuis une fraction de temps, sans arrondi. */
+export function annualHoursFromFraction(fraction) {
+  return ANNUAL_FULLTIME_HOURS * (fraction ?? 1.0);
+}
+
+/**
+ * Heures annuelles d'une personne : le total saisi à la main s'il existe,
+ * sinon le calcul depuis sa fraction. Source unique de tous les écrans.
+ */
+export function annualHoursOf(person) {
+  return person?.annualHours ?? annualHoursFromFraction(person?.timeFraction);
+}
+
+/** Fraction à utiliser dans les calculs, cohérente avec annualHoursOf. */
+export function effectiveFractionOf(person) {
+  return person?.annualHours != null ? person.annualHours / ANNUAL_FULLTIME_HOURS : (person?.timeFraction ?? 1.0);
+}
+
+/**
+ * Lit le total annuel tapé. Vide = retour au calcul automatique (hours null).
+ * Une saisie illisible rend une erreur, jamais une valeur de remplacement.
+ */
+export function resolveAnnualHours(rawValue) {
+  const raw = String(rawValue ?? '')
+    .replace(/\s/g, '')
+    .replace(',', '.');
+  if (raw === '') return { hours: null, error: null };
+  const hours = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+  if (!(hours >= 1 && hours <= ANNUAL_HOURS_MAX)) {
+    return { hours: null, error: `Total annuel invalide : entrez un nombre d’heures entre 1 et ${ANNUAL_HOURS_MAX}.` };
+  }
+  return { hours, error: null };
 }

@@ -39,6 +39,7 @@ import {
 } from './slots.js';
 import { getSignatureDetail } from './signatures.js';
 import { forecastMonthTotal } from './lib/forecast-delta.js';
+import { annualHoursOf, effectiveFractionOf } from './lib/time-fraction.js';
 
 const today = new Date();
 
@@ -105,7 +106,7 @@ export function computeYearStats(year) {
 export function buildPersonCard(year, personId) {
   const person = personOf(personId);
   const stats = computeYearStats(year)[personId];
-  const tf = person?.timeFraction ?? 1.0;
+  const tf = effectiveFractionOf(person);
   const isASV = isASVPerson(personId);
   const vacationDays = stats.totalAbsentHalfDays / 2;
   const workedDays = Math.round((stats.totalHalfDays / 2) * 10) / 10;
@@ -313,23 +314,24 @@ function roundToMinute(h) {
 }
 
 export function getASVTimeFraction(personId) {
-  return personOf(personId)?.timeFraction ?? 1.0;
+  return effectiveFractionOf(personOf(personId));
 }
 
 export function getASVQuota(personId) {
   const p = personOf(personId);
   const f = getASVTimeFraction(personId);
-  if (p?.saturdayOnly) {
+  if (p?.saturdayOnly && p.annualHours == null) {
     return {
       annual: null,
       weekly: ASV_STD_SAT_CARLA,
       monthly: roundToMinute((ASV_STD_SAT_CARLA * 52) / 12),
     };
   }
+  const annual = annualHoursOf(p);
   return {
-    annual: roundToMinute(ANNUAL_FULLTIME_HOURS * f),
+    annual: roundToMinute(annual),
     weekly: Math.round(35 * f * 100) / 100,
-    monthly: roundToMinute((ANNUAL_FULLTIME_HOURS * f) / 12),
+    monthly: roundToMinute(annual / 12),
   };
 }
 
@@ -600,7 +602,10 @@ export function buildDashWeeklyMonthCard(year, month) {
 
   const headers = ASV_PEOPLE.map((p) => {
     const q = getASVQuota(p.id);
-    const qLabel = p.saturdayOnly ? `${formatHHMM(ASV_STD_SAT_CARLA)}/sam` : `quota ${formatHHMM(q.weekly)}/sem`;
+    const qLabel =
+      p.saturdayOnly && p.annualHours == null
+        ? `${formatHHMM(ASV_STD_SAT_CARLA)}/sam`
+        : `quota ${formatHHMM(q.weekly)}/sem`;
     return `<th style="text-align:right;padding:6px 10px;">${escapeHTML(p.short)}<br><span class="text-muted" style="font-size:10px;font-weight:400;">${qLabel}</span></th>`;
   }).join('');
 
@@ -678,7 +683,8 @@ export function buildASVModulationCard(year) {
       const pct = target ? Math.min(100, Math.round((worked / target) * 100)) : 0;
       const barC = pct > 100 ? '#DC2626' : pct >= 90 ? '#F59E0B' : p.color;
       const icon = pct > 100 ? '🔴' : pct >= 90 ? '🟡' : '🟢';
-      const tfLabel = p.timeFraction >= 1 ? 'plein temps' : `${Math.round(p.timeFraction * 100)}% temps partiel`;
+      const tf = getASVTimeFraction(p.id);
+      const tfLabel = tf >= 1 ? 'plein temps' : `${Math.round(tf * 100)}% temps partiel`;
       let estim = '';
       if (year === cy && cm > 0 && worked > 0 && target) {
         const proj = Math.round((worked / cm) * 12);

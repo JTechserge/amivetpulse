@@ -26,6 +26,8 @@ export function rowToASVPerson(row) {
     sortOrder: row.sort_order ?? 0,
     updatedAt: row.updated_at ?? null,
     ...(row.last_name ? { lastName: row.last_name } : {}),
+    // Total annuel saisi à la main ; absent = calcul depuis timeFraction.
+    ...(row.annual_hours != null ? { annualHours: Number(row.annual_hours) } : {}),
   };
 }
 
@@ -43,6 +45,7 @@ export function asvPersonToInsertRow(person) {
     saturday_only: person.saturdayOnly ?? false,
     archived: person.archived ?? false,
     sort_order: person.sortOrder ?? 0,
+    ...(person.annualHours != null ? { annual_hours: person.annualHours } : {}),
   };
 }
 
@@ -54,6 +57,7 @@ const COLUMNS = {
   lastName: ['last_name', (v) => (v ? String(v) : null)],
   color: ['color', (v) => v],
   timeFraction: ['time_fraction', (v) => v],
+  annualHours: ['annual_hours', (v) => v ?? null],
   workingDays: ['working_days', (v) => (Array.isArray(v) ? [...v] : null)],
   saturdayOnly: ['saturday_only', (v) => v === true],
   archived: ['archived', (v) => v === true],

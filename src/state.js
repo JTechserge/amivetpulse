@@ -33,6 +33,7 @@ function asvToCacheEntry(p) {
     // tant qu'un rechargement n'a pas fourni la version courante.
     updatedAt: p.updatedAt ?? null,
     ...(p.lastName ? { lastName: p.lastName } : {}),
+    ...(p.annualHours != null ? { annualHours: p.annualHours } : {}),
   };
 }
 

@@ -4,7 +4,7 @@
    ================================================================ */
 
 import { ASV_PEOPLE, MONTH_NAMES, MONTH_SHORT } from './config.js';
-import { ANNUAL_FULLTIME_HOURS } from './lib/pay-constants.js';
+import { annualHoursOf } from './lib/time-fraction.js';
 import { escapeHTML, asvFullName } from './utils.js';
 import { store } from './store.js';
 import {
@@ -30,6 +30,15 @@ const MAX_CP_WEEKS = 5;
 // Refs pour le callback post-signature (re-render depuis forecast-signatures.js)
 let _lastForecastLayout = null;
 let _lastForecastYear = null;
+
+/** Objectif annuel d'une ASV : total saisi à la main, sinon selon son temps de travail. */
+function annualTarget(pid) {
+  return annualHoursOf(ASV_PEOPLE.find((p) => p.id === pid));
+}
+
+function fmtTarget(hours) {
+  return hours.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+}
 
 /* ================================================================
    Fonctions pures exportées (testables par Vitest)
@@ -571,7 +580,7 @@ function _buildForecastPrintPage(pid, year, colors, logoSrc) {
   const annualTotal = computeAnnualTotal(pid, weeks);
   const cpCount = computeCPCount(pid, weeks);
   const breakdown = computeBreakdown(pid, weeks);
-  const diff = Math.round((annualTotal - ANNUAL_FULLTIME_HOURS) * 10) / 10;
+  const diff = Math.round((annualTotal - annualTarget(pid)) * 10) / 10;
   const diffStr = (diff >= 0 ? '+' : '') + diff + ' h';
 
   const { primary } = colors;
@@ -646,8 +655,8 @@ function _buildForecastPrintPage(pid, year, colors, logoSrc) {
   const kpisHtml =
     `<div class="kpi"><div class="k">Total pr&eacute;visionnel</div>` +
     `<div class="v">${Math.round(annualTotal)}&thinsp;<small>h</small></div></div>` +
-    `<div class="kpi"><div class="k">Objectif l&eacute;gal</div>` +
-    `<div class="v">${ANNUAL_FULLTIME_HOURS}&thinsp;<small>h</small></div></div>` +
+    `<div class="kpi"><div class="k">Objectif annuel</div>` +
+    `<div class="v">${fmtTarget(annualTarget(pid))}&thinsp;<small>h</small></div></div>` +
     `<div class="${diffClass}"><div class="k">Diff&eacute;rence</div>` +
     `<div class="v">${escapeHTML(diffStr)}</div></div>` +
     `<div class="kpi"><div class="k">Cong&eacute;s pay&eacute;s</div>` +
@@ -915,7 +924,7 @@ function _renderSummaryPanel(panel, pid, year, weeks, sig, canUnsign, canRequest
   const cpCount = computeCPCount(pid, weeks);
   const cpLeft = MAX_CP_WEEKS - cpCount;
   const reliquat = parseFloat(store.DATA.slots[`asv_reliquat_${pid}_${year - 1}`]) || 0;
-  const diff = totalH + reliquat - ANNUAL_FULLTIME_HOURS;
+  const diff = totalH + reliquat - annualTarget(pid);
   const diffSign = diff >= 0 ? '+' : '';
   const diffCls = Math.abs(diff) <= 10 ? 'forecast-diff-ok' : 'forecast-diff-warn';
   const breakdown = computeBreakdown(pid, weeks);
@@ -960,8 +969,8 @@ function _renderSummaryPanel(panel, pid, year, weeks, sig, canUnsign, canRequest
       <div class="forecast-sum-big">${totalH.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}h</div>
       <div class="forecast-sum-divider"></div>
       <div class="forecast-sum-row">
-        <span>Objectif légal</span>
-        <span>${ANNUAL_FULLTIME_HOURS}h</span>
+        <span>Objectif annuel</span>
+        <span>${fmtTarget(annualTarget(pid))}h</span>
       </div>
       ${
         reliquat !== 0
