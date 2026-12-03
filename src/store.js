@@ -63,6 +63,9 @@ export const store = {
   // Outil actif sur le calendrier vétérinaire des associés : 'presence' |
   // 'absence' | 'closure', ou null = clic cyclique vide → présent → absent.
   vetPaintMode: null,
+  // Calendrier vétérinaire sur téléphone : 'week' | 'month', et lundi affiché par vue.
+  vetPhoneMode: 'week',
+  vetWeekMonday: {},
 
   // Légende sous les calendriers : masquée par défaut, commune à toutes les vues.
   legendOpen: false,
