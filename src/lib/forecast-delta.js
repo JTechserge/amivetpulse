@@ -53,3 +53,9 @@ export function forecastMonthTotal(getWeek, year, month) {
   }
   return total;
 }
+
+/** Écart en heures avec son signe, au dixième : « +20,8h », « −1607h ». Un écart nul s'affiche « +0h ». */
+export function signedHours(h) {
+  const r = Math.round(h * 10) / 10;
+  return `${r < 0 ? '−' : '+'}${Math.abs(r).toLocaleString('fr-FR', { maximumFractionDigits: 1, useGrouping: false })}h`;
+}

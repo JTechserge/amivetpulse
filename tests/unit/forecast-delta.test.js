@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseForecastHours, forecastDelta, forecastMonthTotal } from '../../src/lib/forecast-delta.js';
+import { parseForecastHours, forecastDelta, forecastMonthTotal, signedHours } from '../../src/lib/forecast-delta.js';
 
 describe('parseForecastHours', () => {
   it('lit les heures saisies', () => {
@@ -59,5 +59,17 @@ describe('forecastMonthTotal', () => {
     // 1er janvier 2027 = vendredi ; lundi 28/12/2026.
     const g = (iso) => (iso === '2026-12-28' ? '35' : null);
     expect(forecastMonthTotal(g, 2027, 0)).toBe(35);
+  });
+});
+
+describe('signedHours', () => {
+  it.each([
+    [-1607, '−1607h'],
+    [-0.5, '−0,5h'],
+    [-0.04, '+0h'],
+    [0, '+0h'],
+    [20.75, '+20,8h'],
+  ])('%s → %s', (h, attendu) => {
+    expect(signedHours(h)).toBe(attendu);
   });
 });

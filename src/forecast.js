@@ -4,6 +4,7 @@
    ================================================================ */
 
 import { ASV_PEOPLE, MONTH_NAMES, MONTH_SHORT } from './config.js';
+import { signedHours } from './lib/forecast-delta.js';
 import { annualHoursOf } from './lib/time-fraction.js';
 import { escapeHTML, asvFullName } from './utils.js';
 import { store } from './store.js';
@@ -945,7 +946,6 @@ function _renderSummaryPanel(panel, pid, year, weeks, sig, canUnsign, canRequest
   const cpLeft = MAX_CP_WEEKS - cpCount;
   const reliquat = parseFloat(store.DATA.slots[`asv_reliquat_${pid}_${year - 1}`]) || 0;
   const diff = totalH + reliquat - annualTarget(pid);
-  const diffSign = diff >= 0 ? '+' : '';
   const diffCls = Math.abs(diff) <= 10 ? 'forecast-diff-ok' : 'forecast-diff-warn';
   const breakdown = computeBreakdown(pid, weeks);
   const maxCount = Math.max(...breakdown.map((r) => r.count), 1);
@@ -1002,7 +1002,7 @@ function _renderSummaryPanel(panel, pid, year, weeks, sig, canUnsign, canRequest
       }
       <div class="forecast-sum-row">
         <span>Différence</span>
-        <span class="${diffCls}">${diffSign}${Math.abs(diff).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}h</span>
+        <span class="${diffCls}">${signedHours(diff)}</span>
       </div>
       <div class="forecast-sum-row">
         <span>CP</span>
