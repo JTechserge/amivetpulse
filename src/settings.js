@@ -1803,14 +1803,6 @@ function buildSettingsMenuHtml() {
   `;
 }
 
-function updateHeaderUsername() {
-  const el = document.getElementById('header-username');
-  if (!el) return;
-  const name = store.currentUser?.display_name || store.currentUser?.email || '';
-  el.textContent = name ? name : '';
-  el.style.display = name ? 'inline' : 'none';
-}
-
 // Relu à chaque ouverture du menu : un autre poste a pu changer le réglage.
 function refreshFeatureToggles() {
   const btn = document.getElementById('action-feature-esignature');
@@ -1830,7 +1822,6 @@ function initSettingsMenu() {
 
   const toggle = document.getElementById('settings-toggle');
   const menu = document.getElementById('settings-menu');
-  updateHeaderUsername();
   // eslint-disable-next-line no-unsanitized/property
   menu.innerHTML = buildSettingsMenuHtml();
   refreshFeatureToggles();
@@ -2081,7 +2072,6 @@ export {
   openChangeMyPasswordModal,
   openCalendarSyncModal,
   buildSettingsMenuHtml,
-  updateHeaderUsername,
   initSettingsMenu,
   openHelpModal,
 };
