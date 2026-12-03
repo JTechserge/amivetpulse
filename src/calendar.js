@@ -1665,6 +1665,7 @@ function cycleCellAndSave(cell) {
 
 let dragCtx = null;
 let lastTouchAt = 0;
+let longPressOpened = false; // l'appui en cours vient d'ouvrir une fenêtre
 // Jeu d'outils réduit du vétérinaire salarié (pas de postes O/F/D : le
 // calendrier vétérinaire ne fait pas de suivi horaire).
 const VET_EMPLOYE_PAINT_MODES = ['presence', 'conge', 'maladie', 'accident', 'erase'];
@@ -1756,6 +1757,7 @@ function startDrag(cell, isTouch = false) {
       if (dragCtx?.paintMode === 'closure') return;
       if (dragCtx && !dragCtx.moved) {
         dragCtx.cancelled = true;
+        longPressOpened = isTouch;
         openAbsenceLabelPopover(cell, true);
         dragCtx = null;
       }
@@ -2447,6 +2449,7 @@ function initCalendarInteractions() {
     'touchstart',
     (e) => {
       lastTouchAt = Date.now();
+      longPressOpened = false;
       const cell = e.target.closest('.cal-wg-half');
       if (cell && !cell.dataset.action) {
         // Overlay VET : appui court = gomme, appui long = popup intitulé
@@ -2529,8 +2532,11 @@ function initCalendarInteractions() {
       dragCtx = null;
     }
   });
-  document.addEventListener('touchend', () => {
+  document.addEventListener('touchend', (e) => {
     lastTouchAt = Date.now();
+    // Sans cela, le clic émulé au relâchement tombe sur le fond et referme la fenêtre.
+    if (longPressOpened && e.cancelable) e.preventDefault();
+    longPressOpened = false;
     if (mergedLPCtx) {
       clearTimeout(mergedLPCtx.timer);
       const { personId, iso, vk, erase } = mergedLPCtx;
