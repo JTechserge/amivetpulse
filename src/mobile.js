@@ -66,6 +66,8 @@ export function setupMobileUI({ switchView, switchSubPage: _switchSubPage }) {
   /* ── Drag-handle + swipe-to-dismiss ── */
   function addSheetHandle(el, dismissFn){
     if(window.innerWidth>=768) return;
+    // Poignée déjà en place : la recréer relancerait l'observateur sans fin (page figée).
+    if(el.firstElementChild?.classList.contains('mobile-sheet-handle')) return;
     el.querySelectorAll(':scope > .mobile-sheet-handle').forEach(h=>h.remove());
     const handle=document.createElement('div');
     handle.className='mobile-sheet-handle';
