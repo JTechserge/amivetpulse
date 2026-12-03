@@ -195,7 +195,7 @@ const sectionRoutineAssocie = {
         },
         {
           title: 'Demander les signatures',
-          html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV.',
+          html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV. Panneau visible si ⚙️ Réglages > Fonctionnalités > Signature électronique est activée.',
         },
         {
           title: 'Suivre et clôturer',
@@ -331,6 +331,7 @@ const sectionScenariosAssocie = {
       title: 'Faire signer une feuille de présence',
       steps: [
         "Vérifier toutes les semaines du mois pour l'ASV concernée",
+        '⚙️ Réglages > Fonctionnalités : activer la signature électronique si elle ne l’est pas',
         '🐾 ASV > Calendrier mensuel → se placer sur le mois',
         "En bas de page, panneau <strong>« ✍️ Feuille de présence — [mois] »</strong> → <strong>📧 Demander la signature</strong> en face de l'ASV",
         "L'ASV reçoit un email avec le récapitulatif détaillé ; le lien est à usage unique et valable 7 jours",

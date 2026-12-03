@@ -289,8 +289,8 @@ export function isPartnerProfile(profile, vetRosterRows) {
   return !row || row.partner === true;
 }
 
-// Réglages de clôture (mois ASV, prévisionnel) : écrits par un associé seulement.
-const PARTNER_ONLY_KEY_RE = /^(closed_month_|forecast_closed_)/;
+// Réglages de clôture (mois ASV, prévisionnel) et fonctionnalités : écrits par un associé seulement.
+const PARTNER_ONLY_KEY_RE = /^(closed_month_|forecast_closed_|feature_)/;
 const DATED_KEY_RE = /^(\d{4})-(\d{2})-\d{2}_([^_]+)/;
 const FORECAST_KEY_RE = /^forecast_(?!sig_)[^_]+_(\d{4}-\d{2}-\d{2})$/;
 

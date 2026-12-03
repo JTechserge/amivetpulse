@@ -42,6 +42,7 @@ import {
   resolveTimeFraction,
   timeFractionRejectReason,
 } from './lib/time-fraction.js';
+import { FEATURE_ESIGNATURE, isFeatureEnabled, toggleFeature } from './lib/features.js';
 import { openNotificationSettingsModal } from './pwa.js';
 import { openFeedbackModal } from './feedback.js';
 import { renderLoginScreen } from './login.js';
@@ -1688,6 +1689,11 @@ function buildSettingsMenuHtml() {
       <div class="settings-section-label">Collaborateurs</div>
       <button id="action-manage-users" role="menuitem">👥 Gérer les collaborateurs</button>
       <hr>
+      <div class="settings-section-label">Fonctionnalités</div>
+      <button id="action-feature-esignature" class="settings-feature" role="menuitemcheckbox" aria-checked="false">
+        <span>✍️ Signature électronique</span><span class="settings-feature-state"></span>
+      </button>
+      <hr>
     `
         : ''
     }
@@ -1723,6 +1729,15 @@ function updateHeaderUsername() {
   el.style.display = name ? 'inline' : 'none';
 }
 
+// Relu à chaque ouverture du menu : un autre poste a pu changer le réglage.
+function refreshFeatureToggles() {
+  const btn = document.getElementById('action-feature-esignature');
+  if (!btn) return;
+  const on = isFeatureEnabled(store.DATA.slots, FEATURE_ESIGNATURE);
+  btn.setAttribute('aria-checked', String(on));
+  btn.querySelector('.settings-feature-state').textContent = on ? 'Activée' : 'Désactivée';
+}
+
 let _menuAC = null;
 
 function initSettingsMenu() {
@@ -1736,12 +1751,14 @@ function initSettingsMenu() {
   updateHeaderUsername();
   // eslint-disable-next-line no-unsanitized/property
   menu.innerHTML = buildSettingsMenuHtml();
+  refreshFeatureToggles();
 
   toggle.addEventListener(
     'click',
     (e) => {
       e.stopPropagation();
       const willOpen = !menu.classList.contains('open');
+      if (willOpen) refreshFeatureToggles();
       menu.classList.toggle('open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
     },
@@ -1830,6 +1847,18 @@ function initSettingsMenu() {
       () => {
         menu.classList.remove('open');
         openManageUsersModal();
+      },
+      { signal }
+    );
+    document.getElementById('action-feature-esignature').addEventListener(
+      'click',
+      () => {
+        _snapshotBeforeChange();
+        const on = toggleFeature(store.DATA.slots, FEATURE_ESIGNATURE);
+        _saveData(false);
+        refreshFeatureToggles();
+        _renderCurrentView();
+        showToast(`Signature électronique ${on ? 'activée' : 'désactivée'}`, '✍️');
       },
       { signal }
     );

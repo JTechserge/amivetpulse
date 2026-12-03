@@ -744,7 +744,7 @@ describe.each(IMPLEMENTATIONS)('verrous de fin d’année — %s', (_label, m) =
   });
 
   describe('réglages réservés aux associés', () => {
-    const settings = ['closed_month_2026_11', 'forecast_closed_2027'];
+    const settings = ['closed_month_2026_11', 'forecast_closed_2027', 'feature_esignature'];
     it('refusés à un non-associé', () => {
       expect(findYearLockViolations(ch(...settings), nonPartner('2027-06-01'))).toEqual(settings);
     });

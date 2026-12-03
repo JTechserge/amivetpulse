@@ -208,7 +208,7 @@ export function isPartnerProfile(
   return !row || row.partner === true;
 }
 
-const PARTNER_ONLY_KEY_RE = /^(closed_month_|forecast_closed_)/;
+const PARTNER_ONLY_KEY_RE = /^(closed_month_|forecast_closed_|feature_)/;
 const DATED_KEY_RE = /^(\d{4})-(\d{2})-\d{2}_([^_]+)/;
 const FORECAST_KEY_RE = /^forecast_(?!sig_)[^_]+_(\d{4}-\d{2}-\d{2})$/;
 

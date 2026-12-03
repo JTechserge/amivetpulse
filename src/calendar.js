@@ -19,6 +19,7 @@ import { showToast } from './ui.js';
 import { supabaseHeaders } from './auth.js';
 import { triggerPushNotification } from './pwa.js';
 import { isMonthSigned, getSignatureDetail, openSigningLinkModal } from './signatures.js';
+import { FEATURE_ESIGNATURE, isFeatureEnabled } from './lib/features.js';
 import {
   isASVPerson,
   requiresLeaveApproval,
@@ -1220,6 +1221,7 @@ function buildLegend(people = PEOPLE) {
 function buildSignaturePanelHtml(viewKey) {
   const cfg = store.CAL_VIEWS[viewKey];
   if (viewKey !== 'asv-current') return '';
+  if (!isFeatureEnabled(store.DATA.slots, FEATURE_ESIGNATURE)) return '';
   const month = cfg.navState.month;
   const monthLabel = `${MONTH_NAMES[month]} ${cfg.year}`;
   return `
@@ -1265,6 +1267,7 @@ function buildSignaturePanelHtml(viewKey) {
 function buildPrintSignatureStatusHtml(viewKey) {
   const cfg = store.CAL_VIEWS[viewKey];
   if (viewKey !== 'asv-current') return '';
+  if (!isFeatureEnabled(store.DATA.slots, FEATURE_ESIGNATURE)) return '';
   const month = cfg.navState.month;
   const parts = cfg.people.map((p) => {
     const detail = getSignatureDetail(p.id, cfg.year, month);

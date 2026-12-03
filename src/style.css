@@ -880,6 +880,9 @@ body.forecast-theme .view-section>.sub-nav{background:var(--color-forecast);}
   width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
 }
 .asv-remove-btn:hover{background:var(--color-absent);color:var(--color-absent-text);}
+.settings-menu .settings-feature{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.settings-feature-state{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--color-secondary);color:var(--color-text-muted);}
+.settings-feature[aria-checked="true"] .settings-feature-state{background:var(--color-primary);color:#fff;}
 .signature-panel-rows{display:flex;flex-direction:column;gap:10px;}
 .signature-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;}
 .signed-pill{
