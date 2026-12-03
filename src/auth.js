@@ -3,6 +3,7 @@
    Fonctions HTTP pures : pas de mutation d'état global (currentUser reste dans app.js).
    ================================================================ */
 import { SUPABASE_AUTH_URL, SUPABASE_ANON_KEY, AUTH_SESSION_KEY } from './config.js';
+import { signInErrorMessage } from './lib/auth-errors.js';
 
 export function getAuthSession(){
   try{ return JSON.parse(sessionStorage.getItem(AUTH_SESSION_KEY)); }catch{ return null; }
@@ -23,7 +24,7 @@ export async function authSignIn(email, password){
   });
   if(!res.ok){
     const err = await res.json().catch(()=>({}));
-    throw new Error(err.error_description || err.message || `Erreur ${res.status}`);
+    throw new Error(signInErrorMessage(res.status, err));
   }
   const session = await res.json();
   saveAuthSession(session);
