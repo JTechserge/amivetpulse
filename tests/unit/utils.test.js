@@ -1,10 +1,21 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import {
-  escapeHTML, slugifyName,
-  hexToHsl, hexToRgba, colorRejectReason,
-  fmtISO, daysInMonth, isoWeekday, isSunday, isSaturday,
-  getFrenchHolidays, holidaysFor, holidayName,
-  formatHHMM, signedHHMM, roundTo15min,
+  escapeHTML,
+  slugifyName,
+  hexToHsl,
+  hexToRgba,
+  colorRejectReason,
+  fmtISO,
+  daysInMonth,
+  isoWeekday,
+  isSunday,
+  isSaturday,
+  getFrenchHolidays,
+  holidaysFor,
+  holidayName,
+  formatHHMM,
+  signedHHMM,
+  roundTo15min,
   asvFullName,
 } from '../../src/utils.js';
 import { ASV_PEOPLE } from '../../src/config.js';
@@ -16,7 +27,7 @@ describe('escapeHTML', () => {
   test('échappe &', () => expect(escapeHTML('a & b')).toBe('a &amp; b'));
   test('échappe <', () => expect(escapeHTML('<script>')).toBe('&lt;script&gt;'));
   test('échappe "', () => expect(escapeHTML('"hello"')).toBe('&quot;hello&quot;'));
-  test("échappe '", () => expect(escapeHTML("it's")).toBe("it&#39;s"));
+  test("échappe '", () => expect(escapeHTML("it's")).toBe('it&#39;s'));
   test('les chaînes sûres passent inchangées', () => expect(escapeHTML('hello world 123')).toBe('hello world 123'));
   test('coerce les non-strings', () => expect(escapeHTML(42)).toBe('42'));
 });
@@ -111,15 +122,15 @@ describe('isoWeekday', () => {
 describe('isSunday / isSaturday', () => {
   test('dimanche 2026-07-12', () => expect(isSunday(new Date(2026, 6, 12))).toBe(true));
   test('samedi 2026-07-11', () => expect(isSaturday(new Date(2026, 6, 11))).toBe(true));
-  test('lundi n\'est pas dimanche', () => expect(isSunday(new Date(2026, 6, 13))).toBe(false));
-  test('lundi n\'est pas samedi', () => expect(isSaturday(new Date(2026, 6, 13))).toBe(false));
+  test("lundi n'est pas dimanche", () => expect(isSunday(new Date(2026, 6, 13))).toBe(false));
+  test("lundi n'est pas samedi", () => expect(isSaturday(new Date(2026, 6, 13))).toBe(false));
 });
 
 // ================================================================
 // Jours fériés
 // ================================================================
 describe('getFrenchHolidays / holidayName', () => {
-  test('Jour de l\'An 2026', () => {
+  test("Jour de l'An 2026", () => {
     const h = getFrenchHolidays(2026);
     expect(h['2026-01-01']).toBe("Jour de l'An");
   });
@@ -185,29 +196,31 @@ describe('roundTo15min', () => {
 describe('asvFullName', () => {
   let savedMarie;
   beforeEach(() => {
-    savedMarie = { ...ASV_PEOPLE.find(p => p.id === 'marie') };
+    savedMarie = { ...ASV_PEOPLE.find((p) => p.id === 'marie') };
   });
   afterEach(() => {
-    const p = ASV_PEOPLE.find(p => p.id === 'marie');
-    if(p){ p.lastName = savedMarie.lastName; }
+    const p = ASV_PEOPLE.find((p) => p.id === 'marie');
+    if (p) {
+      p.lastName = savedMarie.lastName;
+    }
   });
 
   test('sans nom de famille → prénom seul', () => {
-    const p = ASV_PEOPLE.find(x => x.id === 'marie');
-    if(p) delete p.lastName;
+    const p = ASV_PEOPLE.find((x) => x.id === 'marie');
+    if (p) delete p.lastName;
     expect(asvFullName('marie')).toBe('Marie');
   });
   test('avec nom de famille → "Prénom Nom"', () => {
-    const p = ASV_PEOPLE.find(x => x.id === 'marie');
-    if(p) p.lastName = 'Dupont';
+    const p = ASV_PEOPLE.find((x) => x.id === 'marie');
+    if (p) p.lastName = 'Dupont';
     expect(asvFullName('marie')).toBe('Marie Dupont');
   });
   test('personId inconnu → renvoie le personId', () => {
     expect(asvFullName('inconnu')).toBe('inconnu');
   });
   test('lastName vide → prénom seul', () => {
-    const p = ASV_PEOPLE.find(x => x.id === 'marie');
-    if(p) p.lastName = '';
+    const p = ASV_PEOPLE.find((x) => x.id === 'marie');
+    if (p) p.lastName = '';
     expect(asvFullName('marie')).toBe('Marie');
   });
 });

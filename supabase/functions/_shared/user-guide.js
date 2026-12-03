@@ -41,12 +41,36 @@ const sectionIntroAssocie = {
     {
       t: 'cards',
       items: [
-        { icon: '📅', title: 'Planning centralisé', html: "Présences et absences des vétérinaires et des ASV, à jour en temps réel pour toute l'équipe." },
-        { icon: '⏱️', title: 'Heures ASV', html: 'Postes Ouverture / Fermeture / Demi-journée, H.supp. et H.manq. : totaux du jour et de la semaine calculés automatiquement.' },
-        { icon: '✍️', title: 'Signature électronique', html: 'Feuilles de présence mensuelles et prévisionnel annuel des ASV, signés par lien email, horodatés et archivés.' },
-        { icon: '📋', title: 'Congés', html: 'Les demandes des ASV et des vétérinaires salariés se valident dans le tableau de bord. Compteur de CP tenu pour chaque ASV.' },
-        { icon: '📣', title: 'Annonces', html: "Messages pour toute l'équipe, les vétérinaires ou les ASV, avec badge « non lu »." },
-        { icon: '🔐', title: 'Accès par rôle', html: 'Quatre rôles : Admin, Vétérinaire associé, Vétérinaire salarié, ASV. Chacun ne voit que les outils qui le concernent.' },
+        {
+          icon: '📅',
+          title: 'Planning centralisé',
+          html: "Présences et absences des vétérinaires et des ASV, à jour en temps réel pour toute l'équipe.",
+        },
+        {
+          icon: '⏱️',
+          title: 'Heures ASV',
+          html: 'Postes Ouverture / Fermeture / Demi-journée, H.supp. et H.manq. : totaux du jour et de la semaine calculés automatiquement.',
+        },
+        {
+          icon: '✍️',
+          title: 'Signature électronique',
+          html: 'Feuilles de présence mensuelles et prévisionnel annuel des ASV, signés par lien email, horodatés et archivés.',
+        },
+        {
+          icon: '📋',
+          title: 'Congés',
+          html: 'Les demandes des ASV et des vétérinaires salariés se valident dans le tableau de bord. Compteur de CP tenu pour chaque ASV.',
+        },
+        {
+          icon: '📣',
+          title: 'Annonces',
+          html: "Messages pour toute l'équipe, les vétérinaires ou les ASV, avec badge « non lu ».",
+        },
+        {
+          icon: '🔐',
+          title: 'Accès par rôle',
+          html: 'Quatre rôles : Admin, Vétérinaire associé, Vétérinaire salarié, ASV. Chacun ne voit que les outils qui le concernent.',
+        },
       ],
     },
     {
@@ -66,9 +90,21 @@ const sectionIntroSalarie = {
     {
       t: 'cards',
       items: [
-        { icon: '📅', title: 'Votre planning', html: "Vos présences et absences sur le calendrier vétérinaire, saisies avec une barre d'outils simple." },
-        { icon: '🏖️', title: 'Vos congés', html: 'Posez une demande de congé : les associés la valident, vous voyez son statut dans le calendrier.' },
-        { icon: '👀', title: "Le planning de l'équipe", html: 'Calendriers vétérinaires et ASV, vue annuelle, prévisionnel.' },
+        {
+          icon: '📅',
+          title: 'Votre planning',
+          html: "Vos présences et absences sur le calendrier vétérinaire, saisies avec une barre d'outils simple.",
+        },
+        {
+          icon: '🏖️',
+          title: 'Vos congés',
+          html: 'Posez une demande de congé : les associés la valident, vous voyez son statut dans le calendrier.',
+        },
+        {
+          icon: '👀',
+          title: "Le planning de l'équipe",
+          html: 'Calendriers vétérinaires et ASV, vue annuelle, prévisionnel.',
+        },
         { icon: '📣', title: 'Annonces', html: "Les messages adressés à toute l'équipe et aux vétérinaires." },
       ],
     },
@@ -90,9 +126,21 @@ const sectionIntroAsv = {
       t: 'cards',
       items: [
         { icon: '📅', title: 'Votre planning', html: 'Vos postes, présences et absences, au mois ou à la semaine.' },
-        { icon: '⏱️', title: 'Vos heures', html: 'Heures du jour, H.supp., H.manq. et total de la semaine, calculés automatiquement.' },
-        { icon: '✍️', title: 'Signature en ligne', html: 'Feuille de présence mensuelle et prévisionnel annuel, signés depuis un lien reçu par email.' },
-        { icon: '🏖️', title: "Demandes d'absence", html: 'Congés soumis aux vétérinaires pour validation ; arrêt maladie et accident du travail saisis directement.' },
+        {
+          icon: '⏱️',
+          title: 'Vos heures',
+          html: 'Heures du jour, H.supp., H.manq. et total de la semaine, calculés automatiquement.',
+        },
+        {
+          icon: '✍️',
+          title: 'Signature en ligne',
+          html: 'Feuille de présence mensuelle et prévisionnel annuel, signés depuis un lien reçu par email.',
+        },
+        {
+          icon: '🏖️',
+          title: "Demandes d'absence",
+          html: 'Congés soumis aux vétérinaires pour validation ; arrêt maladie et accident du travail saisis directement.',
+        },
       ],
     },
     {
@@ -109,26 +157,50 @@ const sectionRoutineAssocie = {
     {
       t: 'steps',
       items: [
-        { title: 'Vérifier les badges', html: 'Un badge rouge sur 📊 Tableau de bord signale une demande à traiter ; sur 📣 Annonces, une annonce non lue.' },
-        { title: 'Traiter les demandes', html: 'Tableau de bord > 📋 Demandes de congé et de modification. Les modifications ASV à moins de deux semaines sont regroupées en tête, dans « 🔔 Modifications urgentes ».' },
-        { title: 'Saisir les absences imprévues', html: '🩺 Vétérinaires > Calendrier mensuel pour un vétérinaire, 🐾 ASV > Calendrier mensuel pour une ASV.' },
+        {
+          title: 'Vérifier les badges',
+          html: 'Un badge rouge sur 📊 Tableau de bord signale une demande à traiter ; sur 📣 Annonces, une annonce non lue.',
+        },
+        {
+          title: 'Traiter les demandes',
+          html: 'Tableau de bord > 📋 Demandes de congé et de modification. Les modifications ASV à moins de deux semaines sont regroupées en tête, dans « 🔔 Modifications urgentes ».',
+        },
+        {
+          title: 'Saisir les absences imprévues',
+          html: '🩺 Vétérinaires > Calendrier mensuel pour un vétérinaire, 🐾 ASV > Calendrier mensuel pour une ASV.',
+        },
       ],
     },
     { t: 'h', text: 'En cours de semaine' },
     {
       t: 'steps',
       items: [
-        { title: 'Ajuster les postes ASV', html: '🐾 ASV > Calendrier mensuel, outils 🟢 Ouverture, 🌿 Fermeture, 🩷 Demi-j. La colonne <strong>Alertes</strong> signale un dépassement de 42h dans la semaine ou une ouverture / fermeture non couverte.' },
-        { title: 'Saisir H.supp. et H.manq.', html: '🐾 ASV > ⏱️ Hebdomadaire : une liste par jour, par pas de 15 minutes.' },
+        {
+          title: 'Ajuster les postes ASV',
+          html: '🐾 ASV > Calendrier mensuel, outils 🟢 Ouverture, 🌿 Fermeture, 🩷 Demi-j. La colonne <strong>Alertes</strong> signale un dépassement de 42h dans la semaine ou une ouverture / fermeture non couverte.',
+        },
+        {
+          title: 'Saisir H.supp. et H.manq.',
+          html: '🐾 ASV > ⏱️ Hebdomadaire : une liste par jour, par pas de 15 minutes.',
+        },
       ],
     },
     { t: 'h', text: 'En fin de mois' },
     {
       t: 'steps',
       items: [
-        { title: 'Vérifier chaque ASV', html: 'Parcourir les semaines du mois dans ⏱️ Hebdomadaire : postes, H.supp. et H.manq.' },
-        { title: 'Demander les signatures', html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV.' },
-        { title: 'Suivre et clôturer', html: 'Tableau de bord > ✍️ Feuilles signées pour le suivi. <strong>🔒 Clôturer</strong> le mois ASV bloque ensuite les modifications des ASV sur ce mois.' },
+        {
+          title: 'Vérifier chaque ASV',
+          html: 'Parcourir les semaines du mois dans ⏱️ Hebdomadaire : postes, H.supp. et H.manq.',
+        },
+        {
+          title: 'Demander les signatures',
+          html: 'En bas du calendrier mensuel ASV, panneau « ✍️ Feuille de présence » → <strong>📧 Demander la signature</strong> pour chaque ASV.',
+        },
+        {
+          title: 'Suivre et clôturer',
+          html: 'Tableau de bord > ✍️ Feuilles signées pour le suivi. <strong>🔒 Clôturer</strong> le mois ASV bloque ensuite les modifications des ASV sur ce mois.',
+        },
       ],
     },
   ],
@@ -141,16 +213,28 @@ const sectionRoutineSalarie = {
     {
       t: 'steps',
       items: [
-        { title: 'Renseigner vos présences', html: '🩺 Vétérinaires > Calendrier mensuel, outil <strong>✅ Présence</strong> : peignez les demi-journées travaillées sur votre ligne. Une case vide vaut repos.' },
-        { title: "Poser vos congés à l'avance", html: "Outil <strong>🔵 Congé</strong> : la demande part aux associés. Elle reste en attente ⏳ jusqu'à leur décision." },
-        { title: 'Vérifier les décisions', html: "Une demande approuvée s'affiche avec ✓ ; une demande refusée affiche « ⚠️ Voir vétérinaire »." },
+        {
+          title: 'Renseigner vos présences',
+          html: '🩺 Vétérinaires > Calendrier mensuel, outil <strong>✅ Présence</strong> : peignez les demi-journées travaillées sur votre ligne. Une case vide vaut repos.',
+        },
+        {
+          title: "Poser vos congés à l'avance",
+          html: "Outil <strong>🔵 Congé</strong> : la demande part aux associés. Elle reste en attente ⏳ jusqu'à leur décision.",
+        },
+        {
+          title: 'Vérifier les décisions',
+          html: "Une demande approuvée s'affiche avec ✓ ; une demande refusée affiche « ⚠️ Voir vétérinaire ».",
+        },
       ],
     },
     { t: 'h', text: "En cas d'imprévu" },
     {
       t: 'steps',
       items: [
-        { title: 'Arrêt maladie ou accident', html: 'Outils <strong>🤒 Maladie</strong> ou <strong>🤕 Accident</strong> : saisie directe, sans validation.' },
+        {
+          title: 'Arrêt maladie ou accident',
+          html: 'Outils <strong>🤒 Maladie</strong> ou <strong>🤕 Accident</strong> : saisie directe, sans validation.',
+        },
         { title: 'Corriger une erreur', html: 'Outil <strong>🧹 Gomme</strong> sur la case concernée.' },
       ],
     },
@@ -164,18 +248,36 @@ const sectionRoutineAsv = {
     {
       t: 'steps',
       items: [
-        { title: 'Consulter votre planning', html: '🐾 ASV > Calendrier mensuel pour le mois, ⏱️ Hebdomadaire pour le détail de la semaine (poste, H.supp., H.manq., heures).' },
-        { title: 'Poser vos absences', html: "Outil <strong>🔵 Congé</strong> dans la barre d'outils : la demande part aux vétérinaires pour validation. Pensez au délai de prévenance de 15 jours." },
-        { title: 'Suivre les validations', html: "Une demande en attente affiche ⏳. Toute modification de votre planning à moins de deux semaines apparaît en <strong>violet</strong> jusqu'à sa validation." },
+        {
+          title: 'Consulter votre planning',
+          html: '🐾 ASV > Calendrier mensuel pour le mois, ⏱️ Hebdomadaire pour le détail de la semaine (poste, H.supp., H.manq., heures).',
+        },
+        {
+          title: 'Poser vos absences',
+          html: "Outil <strong>🔵 Congé</strong> dans la barre d'outils : la demande part aux vétérinaires pour validation. Pensez au délai de prévenance de 15 jours.",
+        },
+        {
+          title: 'Suivre les validations',
+          html: "Une demande en attente affiche ⏳. Toute modification de votre planning à moins de deux semaines apparaît en <strong>violet</strong> jusqu'à sa validation.",
+        },
       ],
     },
     { t: 'h', text: 'En fin de mois' },
     {
       t: 'steps',
       items: [
-        { title: "Recevoir l'email de présence", html: 'Votre responsable vous envoie le récapitulatif du mois : jours, H.supp., départs anticipés, solde.' },
-        { title: 'Vérifier', html: "Lisez le tableau jour par jour. En cas d'erreur, prévenez votre responsable <em>avant</em> de signer." },
-        { title: 'Signer', html: 'Bouton <strong>✍️ Je certifie et signe ma feuille de présence</strong>. La signature est horodatée et archivée ; le lien est à usage unique.' },
+        {
+          title: "Recevoir l'email de présence",
+          html: 'Votre responsable vous envoie le récapitulatif du mois : jours, H.supp., départs anticipés, solde.',
+        },
+        {
+          title: 'Vérifier',
+          html: "Lisez le tableau jour par jour. En cas d'erreur, prévenez votre responsable <em>avant</em> de signer.",
+        },
+        {
+          title: 'Signer',
+          html: 'Bouton <strong>✍️ Je certifie et signe ma feuille de présence</strong>. La signature est horodatée et archivée ; le lien est à usage unique.',
+        },
       ],
     },
   ],
@@ -392,12 +494,28 @@ const sectionScenariosAsv = {
         {
           t: 'cards',
           items: [
-            { icon: '🟢', title: 'Poste O — Ouverture', html: '8h30 → 19h00, pause déjeuner de 2h = <strong>8h30 de travail effectif</strong>' },
-            { icon: '🌿', title: 'Poste F — Fermeture', html: '9h00 → 19h15, pause déjeuner de 2h = <strong>8h15 de travail effectif</strong>' },
+            {
+              icon: '🟢',
+              title: 'Poste O — Ouverture',
+              html: '8h30 → 19h00, pause déjeuner de 2h = <strong>8h30 de travail effectif</strong>',
+            },
+            {
+              icon: '🌿',
+              title: 'Poste F — Fermeture',
+              html: '9h00 → 19h15, pause déjeuner de 2h = <strong>8h15 de travail effectif</strong>',
+            },
             { icon: '🩷', title: 'Demi-journée', html: 'Matin 9h → 13h, après-midi 15h → 19h' },
-            { icon: '🗓️', title: 'Samedi', html: '9h00 → 16h30 = <strong>7h00</strong> en standard (certains contrats prévoient un autre horaire)' },
+            {
+              icon: '🗓️',
+              title: 'Samedi',
+              html: '9h00 → 16h30 = <strong>7h00</strong> en standard (certains contrats prévoient un autre horaire)',
+            },
             { icon: '➕', title: 'H.supp.', html: 'Temps travaillé au-delà du poste, saisi par pas de 15 minutes.' },
-            { icon: '➖', title: 'H.manq. / départ anticipé', html: 'Temps non effectué sur le poste, déduit du total du jour.' },
+            {
+              icon: '➖',
+              title: 'H.manq. / départ anticipé',
+              html: 'Temps non effectué sur le poste, déduit du total du jour.',
+            },
           ],
         },
       ],
@@ -413,20 +531,48 @@ const sectionFeaturesAssocie = {
     {
       t: 'cards',
       items: [
-        { icon: '🩺', title: 'Suivi vétérinaires', html: 'Par vétérinaire : jours travaillés, demi-journées, samedis, jours de congés, mois le plus chargé ; comparaison et récapitulatif mensuels.' },
-        { icon: '🐾', title: 'Suivi ASV', html: 'Heures, modulation, équité des samedis, plafond hebdomadaire et tableau des CP (✎ Ajuster : admin).' },
-        { icon: '📋', title: 'Demandes', html: 'Demandes de congé et modifications urgentes, approbation ou refus motivé.' },
-        { icon: '✍️', title: 'Feuilles signées', html: "État des prévisionnels et feuilles de présence signées : PDF, annulation d'une signature." },
+        {
+          icon: '🩺',
+          title: 'Suivi vétérinaires',
+          html: 'Par vétérinaire : jours travaillés, demi-journées, samedis, jours de congés, mois le plus chargé ; comparaison et récapitulatif mensuels.',
+        },
+        {
+          icon: '🐾',
+          title: 'Suivi ASV',
+          html: 'Heures, modulation, équité des samedis, plafond hebdomadaire et tableau des CP (✎ Ajuster : admin).',
+        },
+        {
+          icon: '📋',
+          title: 'Demandes',
+          html: 'Demandes de congé et modifications urgentes, approbation ou refus motivé.',
+        },
+        {
+          icon: '✍️',
+          title: 'Feuilles signées',
+          html: "État des prévisionnels et feuilles de présence signées : PDF, annulation d'une signature.",
+        },
         { icon: '📝', title: 'Entretiens annuels', html: 'Suivi des entretiens annuels de chaque collaborateur.' },
-        { icon: '🚩', title: 'Signalements (admin)', html: "Problèmes signalés par l'équipe, avec gravité, statut et note interne." },
+        {
+          icon: '🚩',
+          title: 'Signalements (admin)',
+          html: "Problèmes signalés par l'équipe, avec gravité, statut et note interne.",
+        },
       ],
     },
     { t: 'h', text: '🩺 Vétérinaires' },
     {
       t: 'cards',
       items: [
-        { icon: '📅', title: 'Calendrier mensuel', html: "Présences et absences par demi-journée, motif d'absence, commentaires du jour, fermeture de la clinique ou fermeture anticipée." },
-        { icon: '🗓️', title: 'Vue annuelle', html: "Les 12 mois d'un coup d'œil, année en cours ou suivante, pour repérer les chevauchements d'absences." },
+        {
+          icon: '📅',
+          title: 'Calendrier mensuel',
+          html: "Présences et absences par demi-journée, motif d'absence, commentaires du jour, fermeture de la clinique ou fermeture anticipée.",
+        },
+        {
+          icon: '🗓️',
+          title: 'Vue annuelle',
+          html: "Les 12 mois d'un coup d'œil, année en cours ou suivante, pour repérer les chevauchements d'absences.",
+        },
         { icon: '🔮', title: 'Prévisionnel', html: "Calendrier de l'année suivante, isolé des totaux réels." },
       ],
     },
@@ -434,21 +580,41 @@ const sectionFeaturesAssocie = {
     {
       t: 'cards',
       items: [
-        { icon: '📅', title: 'Calendrier mensuel', html: "Postes et absences à la barre d'outils, alertes, 🔒 clôture du mois, demande de signature des feuilles, 🖨️ impression." },
+        {
+          icon: '📅',
+          title: 'Calendrier mensuel',
+          html: "Postes et absences à la barre d'outils, alertes, 🔒 clôture du mois, demande de signature des feuilles, 🖨️ impression.",
+        },
         { icon: '⏱️', title: 'Hebdomadaire', html: 'Poste O/F, H.supp. et H.manq. par jour, total de la semaine.' },
         { icon: '🗓️', title: 'Vue annuelle', html: "Présences de l'année en cours." },
-        { icon: '🔮', title: 'Prévisionnel', html: "Heures prévues semaine par semaine pour l'année, par ASV ou consolidé, signature et impression." },
+        {
+          icon: '🔮',
+          title: 'Prévisionnel',
+          html: "Heures prévues semaine par semaine pour l'année, par ASV ou consolidé, signature et impression.",
+        },
       ],
     },
     { t: 'h', text: '⚙️ Menu réglages' },
     {
       t: 'cards',
       items: [
-        { icon: '👥', title: 'Collaborateurs (admin)', html: "Inviter, modifier (rôle, droits, temps de travail, couleur), renvoyer l'invitation, réinitialiser le mot de passe, retirer." },
+        {
+          icon: '👥',
+          title: 'Collaborateurs (admin)',
+          html: "Inviter, modifier (rôle, droits, temps de travail, couleur), renvoyer l'invitation, réinitialiser le mot de passe, retirer.",
+        },
         { icon: '🎨', title: 'Couleurs', html: "Couleur d'affichage de chaque vétérinaire et de chaque ASV." },
-        { icon: '📅', title: 'Synchronisation calendrier', html: "Votre lien iCal personnel (Google Agenda, Apple Calendrier, Outlook) et l'envoi vers iCloud." },
+        {
+          icon: '📅',
+          title: 'Synchronisation calendrier',
+          html: "Votre lien iCal personnel (Google Agenda, Apple Calendrier, Outlook) et l'envoi vers iCloud.",
+        },
         { icon: '⬇️', title: 'Export / Import', html: 'Sauvegarde complète en JSON et restauration.' },
-        { icon: '🚩', title: 'Signaler un problème', html: "Décrire un bug ou une gêne : l'écran, le rôle et la version sont joints automatiquement." },
+        {
+          icon: '🚩',
+          title: 'Signaler un problème',
+          html: "Décrire un bug ou une gêne : l'écran, le rôle et la version sont joints automatiquement.",
+        },
       ],
     },
     { t: 'tip', html: "💡 Couleurs, synchronisation et export / import ne s'affichent que sur ordinateur." },
@@ -597,7 +763,12 @@ const GUIDES = {
     sectionFeaturesAssocie,
     faqSection([...faqAssocie, ...faqCommune]),
   ],
-  salarie: [sectionIntroSalarie, sectionRoutineSalarie, sectionScenariosSalarie, faqSection([...faqSalarie, ...faqCommune])],
+  salarie: [
+    sectionIntroSalarie,
+    sectionRoutineSalarie,
+    sectionScenariosSalarie,
+    faqSection([...faqSalarie, ...faqCommune]),
+  ],
   asv: [sectionIntroAsv, sectionRoutineAsv, sectionScenariosAsv, faqSection([...faqAsv, ...faqCommune])],
 };
 
@@ -643,7 +814,10 @@ function appBlock(b) {
       return `<h3 class="ho-subtitle">${esc(b.text)}</h3>`;
     case 'cards':
       return `<div class="ho-cards">${b.items
-        .map((c) => `<div class="ho-card"><div class="ho-card-icon">${c.icon}</div><strong>${esc(c.title)}</strong><p>${c.html}</p></div>`)
+        .map(
+          (c) =>
+            `<div class="ho-card"><div class="ho-card-icon">${c.icon}</div><strong>${esc(c.title)}</strong><p>${c.html}</p></div>`
+        )
         .join('')}</div>`;
     case 'info':
       return `<div class="ho-info">${b.html}</div>`;
@@ -654,9 +828,13 @@ function appBlock(b) {
         .map((s, i) => appStep(i + 1, `<strong>${esc(s.title)}</strong> — ${s.html}`))
         .join('')}</div>`;
     case 'scenario':
-      return `<div class="ho-scenario"><div class="ho-scenario-head">📌 ${esc(b.title)}</div><div class="ho-scenario-body">${(b.steps || [])
+      return `<div class="ho-scenario"><div class="ho-scenario-head">📌 ${esc(b.title)}</div><div class="ho-scenario-body">${(
+        b.steps || []
+      )
         .map((s, i) => appStep(i + 1, s))
-        .join('')}${(b.blocks || []).map(appBlock).join('')}${b.tip ? `<div class="ho-tip">${b.tip}</div>` : ''}</div></div>`;
+        .join(
+          ''
+        )}${(b.blocks || []).map(appBlock).join('')}${b.tip ? `<div class="ho-tip">${b.tip}</div>` : ''}</div></div>`;
     case 'faq':
       return `<div class="ho-faq-list" id="ho-faq-list">${b.items
         .map(
@@ -684,7 +862,8 @@ export function renderGuideEmailHtml(role, colors) {
     `<div style="background:${bg};border-radius:8px;padding:10px 12px;margin:8px 0 12px;font-size:13px;line-height:1.55;color:${C.text};">${html}</div>`;
   const step = (n, html) =>
     `<tr><td style="vertical-align:top;padding:3px 8px 3px 0;"><span style="display:inline-block;width:20px;height:20px;line-height:20px;border-radius:10px;background:${C.primary};color:#FFFFFF;font-size:11px;font-weight:700;text-align:center;">${n}</span></td><td style="padding:3px 0;font-size:13px;line-height:1.55;color:${C.text};">${html}</td></tr>`;
-  const table = (rows) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 10px;">${rows.join('')}</table>`;
+  const table = (rows) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 10px;">${rows.join('')}</table>`;
 
   const block = (b) => {
     switch (b.t) {

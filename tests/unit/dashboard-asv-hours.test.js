@@ -19,9 +19,8 @@ globalThis.localStorage = {
 
 const { store } = await import('../../src/store.js');
 const { setSlotState, setPlusMins } = await import('../../src/slots.js');
-const { computeASVWorkedHoursNew, computeASVWorkedHoursWeek, computeASVWorkedHours } = await import(
-  '../../src/dashboard-stats.js'
-);
+const { computeASVWorkedHoursNew, computeASVWorkedHoursWeek, computeASVWorkedHours } =
+  await import('../../src/dashboard-stats.js');
 
 const PID = 'marie';
 

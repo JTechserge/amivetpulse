@@ -95,7 +95,12 @@ describe("email d'invitation", () => {
   });
 
   it('échappe le nom saisi par l’admin', () => {
-    const mail = buildAccessEmail({ displayName: '<img src=x onerror=alert(1)>', accessLink: LINK, isInvite: true, role: 'asv' });
+    const mail = buildAccessEmail({
+      displayName: '<img src=x onerror=alert(1)>',
+      accessLink: LINK,
+      isInvite: true,
+      role: 'asv',
+    });
     expect(mail.html).not.toContain('<img src=x');
     expect(mail.html).toContain('&lt;img src=x');
   });
