@@ -1528,8 +1528,6 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
 .forecast-sticky-bar .forecast-page-head,.forecast-sticky-bar .forecast-asv-tabs{margin-bottom:10px;}
 .forecast-sticky-bar .forecast-quickbar{margin-bottom:6px;}
-/* Téléphone : le bandeau prendrait la moitié de l'écran, il défile. */
-@media(max-width:767px){.forecast-sticky-bar{position:static;}}
 .forecast-page-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0;}
 .forecast-mode-toggle{
   display:inline-flex;border:1px solid var(--color-border);border-radius:999px;
@@ -1810,4 +1808,18 @@ body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
   .vw-mini-asv i{height:26px;}
   .vw-day-actions{flex-wrap:wrap;gap:8px;}
   .vw-day-actions .btn{min-height:44px;}
+}
+
+/* Prévisionnel ASV sur téléphone : bandeau figé mais compact, une ligne par
+   groupe (défilement horizontal), sans le titre déjà donné par l'onglet. */
+@media(max-width:767px){
+  .forecast-sticky-bar{padding:4px 0;}
+  .forecast-page-title{display:none;}
+  .forecast-sticky-bar .forecast-page-head,.forecast-sticky-bar .forecast-asv-tabs,.forecast-sticky-bar .forecast-quickbar{
+    flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-bottom:4px;scrollbar-width:none;
+  }
+  .forecast-sticky-bar .forecast-page-head>*,.forecast-sticky-bar .forecast-asv-tabs>*,.forecast-sticky-bar .forecast-quickbar>*{flex-shrink:0;}
+  .forecast-sticky-bar .forecast-mode-toggle button{padding:7px 10px;font-size:12px;white-space:nowrap;}
+  .forecast-sticky-bar .forecast-asv-tab{padding:6px 10px;font-size:12.5px;}
+  .forecast-summary{position:static;}
 }
