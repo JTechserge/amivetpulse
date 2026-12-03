@@ -1519,6 +1519,16 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 .forecast-page-head{
   display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;
 }
+/* Bandeau figé : titre, année, onglets ASV et saisie rapide. Fond opaque. */
+.forecast-sticky-bar{
+  position:sticky;top:calc(var(--header-h) + var(--subnav-h));z-index:30;
+  background:var(--color-secondary);padding:8px 0 4px;margin-bottom:8px;
+}
+body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
+.forecast-sticky-bar .forecast-page-head,.forecast-sticky-bar .forecast-asv-tabs{margin-bottom:10px;}
+.forecast-sticky-bar .forecast-quickbar{margin-bottom:6px;}
+/* Téléphone : le bandeau prendrait la moitié de l'écran, il défile. */
+@media(max-width:767px){.forecast-sticky-bar{position:static;}}
 .forecast-page-title{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0;}
 .forecast-mode-toggle{
   display:inline-flex;border:1px solid var(--color-border);border-radius:999px;
@@ -1619,8 +1629,10 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 /* ---- Panneau de synthèse (sticky) ---- */
 .forecast-summary{
   background:var(--color-surface);border:1px solid var(--color-border);
-  border-radius:12px;padding:16px;position:sticky;top:calc(var(--header-h) + var(--subnav-h) + 16px);
+  border-radius:12px;padding:16px;position:sticky;top:calc(var(--header-h) + var(--subnav-h) + var(--forecast-bar-h,0px) + 16px);
+  margin-top:12px;
 }
+.forecast-summary .forecast-summary{position:static;margin-top:0;}
 .forecast-sum-lbl{font-size:12.5px;color:var(--color-text-muted);}
 .forecast-sum-big{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:2px;}
 .forecast-sum-divider{height:1px;background:var(--color-border);margin:13px 0;}
@@ -1688,6 +1700,11 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 .forecast-cons-table thead th{
   position:sticky;top:0;background:var(--color-surface);font-weight:700;
 }
+/* Sans conteneur de défilement, les noms des ASV restent figés sous le bandeau. */
+@media(min-width:1051px){
+  .forecast-cons-wrap{overflow:clip;}
+  .forecast-cons-table thead th{top:calc(var(--header-h) + var(--subnav-h) + var(--forecast-bar-h,0px));z-index:2;}
+}
 .forecast-cons-wkcol{
   position:sticky;left:0;background:var(--color-surface);text-align:left;
   color:var(--color-text-muted);z-index:1;
@@ -1717,7 +1734,7 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
   body{background:#fff;}
   .app-main{padding:0 6mm;max-width:none;}
   .view-section>.sub-nav{position:static;}
-  .cal-sticky-bar{position:static;background:none;}
+  .cal-sticky-bar,.forecast-sticky-bar{position:static;background:none;}
   .card,.cal-table{box-shadow:none;}
   .print-signature-status{
     display:block;font-size:11px;color:#334155;margin:4px 0 10px;padding-top:4px;

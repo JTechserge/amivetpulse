@@ -199,6 +199,17 @@ function _initPageState(year) {
   }
 }
 
+let _barObserver = null;
+
+/** Le panneau Total et l'en-tête du tableau se calent sous le bandeau, dont la hauteur varie (retours à la ligne). */
+function _trackBarHeight(page) {
+  _barObserver?.disconnect();
+  if (typeof ResizeObserver === 'undefined') return;
+  const bar = page.querySelector('#forecast-sticky-bar');
+  _barObserver = new ResizeObserver(() => page.style.setProperty('--forecast-bar-h', `${bar.offsetHeight}px`));
+  _barObserver.observe(bar);
+}
+
 /**
  * Point d'entrée : rend la page Prévisionnel dans le conteneur donné.
  * @param {HTMLElement} container
@@ -216,6 +227,7 @@ export function renderForecastPage(container, year) {
   // eslint-disable-next-line no-unsanitized/property
   container.innerHTML = `
     <div class="forecast-page">
+      <div class="forecast-sticky-bar" id="forecast-sticky-bar">
       <div class="forecast-page-head">
         <h1 class="forecast-page-title">Pr\xe9visionnel annuel</h1>
         <div class="forecast-mode-toggle" id="forecast-mode-toggle">
@@ -229,10 +241,15 @@ export function renderForecastPage(container, year) {
         </div>
         ${printAllBtnHtml}
       </div>
+      <div id="forecast-bar-tabs"></div>
+      <div id="forecast-bar-quick"></div>
+      </div>
       <div id="forecast-view-asv" class="${st.mode !== 'asv' ? 'hidden' : ''}"></div>
       <div id="forecast-view-cons" class="${st.mode !== 'cons' ? 'hidden' : ''}"></div>
     </div>
   `;
+
+  _trackBarHeight(container.querySelector('.forecast-page'));
 
   // S\xe9lecteur de mode
   container.querySelector('#forecast-mode-toggle').addEventListener('click', (e) => {
@@ -285,13 +302,12 @@ function _renderASVMode(view, year) {
     )
     .join('');
 
+  view.innerHTML = `<div class="forecast-asv-layout" id="forecast-asv-layout"></div>`;
+  const tabsSlot = view.closest('.forecast-page').querySelector('#forecast-bar-tabs');
   // eslint-disable-next-line no-unsanitized/property
-  view.innerHTML = `
-    <div class="forecast-asv-tabs" id="forecast-asv-tabs">${tabsHtml}</div>
-    <div class="forecast-asv-layout" id="forecast-asv-layout"></div>
-  `;
+  tabsSlot.innerHTML = `<div class="forecast-asv-tabs" id="forecast-asv-tabs">${tabsHtml}</div>`;
 
-  view.querySelector('#forecast-asv-tabs').addEventListener('click', (e) => {
+  tabsSlot.querySelector('#forecast-asv-tabs').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-fasv-pid]');
     if (!btn) return;
     st.currentPid = btn.dataset.fasvPid;
@@ -405,11 +421,15 @@ function _renderASVContent(layout, year) {
   // eslint-disable-next-line no-unsanitized/property
   layout.innerHTML = `
     <div class="forecast-main">
-      ${quickChipsHtml}
       <div class="forecast-months-grid">${monthCardsHtml}</div>
     </div>
     <aside class="forecast-summary" id="forecast-summary-panel"></aside>
   `;
+
+  // Dans le bandeau figé ; absent si la page a été remplacée entre-temps (retour de signature).
+  const bar = layout.closest('.forecast-page')?.querySelector('#forecast-bar-quick');
+  // eslint-disable-next-line no-unsanitized/property
+  if (bar) bar.innerHTML = quickChipsHtml;
 
   _renderSummaryPanel(
     layout.querySelector('#forecast-summary-panel'),
@@ -421,13 +441,13 @@ function _renderASVContent(layout, year) {
     access.canRequestSignature
   );
 
-  layout.querySelector('#forecast-reopen-year-btn')?.addEventListener('click', () => {
+  bar?.querySelector('#forecast-reopen-year-btn')?.addEventListener('click', () => {
     setForecastClosed(year, false);
     _saveData();
     _renderASVContent(layout, year);
     showToast(`Prévisionnel ${year} rouvert`, '🔓');
   });
-  layout.querySelector('#forecast-relock-year-btn')?.addEventListener('click', () => {
+  bar?.querySelector('#forecast-relock-year-btn')?.addEventListener('click', () => {
     setForecastClosed(year, true);
     _saveData();
     _renderASVContent(layout, year);
@@ -435,14 +455,14 @@ function _renderASVContent(layout, year) {
   });
 
   // Chips → mise à jour quickValue
-  layout.querySelectorAll('[data-qv]').forEach((btn) => {
+  bar?.querySelectorAll('[data-qv]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const v = btn.dataset.qv;
       st.quickValue = st.quickValue === v ? null : v;
       _renderASVContent(layout, year);
     });
   });
-  layout.querySelector('[data-qv-clear]')?.addEventListener('click', () => {
+  bar?.querySelector('[data-qv-clear]')?.addEventListener('click', () => {
     st.quickValue = null;
     _renderASVContent(layout, year);
   });
