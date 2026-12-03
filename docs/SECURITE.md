@@ -251,6 +251,11 @@ déclenche jamais `discardLocal` — un envoi décembre + janvier ne perd pas ja
 sans compte hors liste blanche ; signature du prévisionnel non consultée (voir
 `docs/DETTE.md`).
 
+**Ouverture de N+1 aux ASV (03/12/2026)** : chaque 1er décembre, les vues ASV
+donnent accès à l'année suivante (`src/lib/calendar-window.js`). C'est une limite
+**d'affichage seulement** : `save-planning` n'a jamais refusé une date future,
+avant ou après le 1er décembre. Les verrous ci-dessus sont inchangés.
+
 **Déploiement** : front d'abord (il sait traiter le 423), puis `save-planning`. Un
 onglet resté sur l'ancien front traite le 423 comme un refus définitif.
 
