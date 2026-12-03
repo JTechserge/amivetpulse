@@ -1348,7 +1348,6 @@ function renderCalendarView(viewKey) {
   container.innerHTML = `
     ${banner}
     ${title}
-    <p class="section-desc">Cliquez sur une cellule pour faire défiler Vide → Présent → Absent. Clic droit (ou appui long) sur une cellule pour saisir un motif d'absence.</p>
     ${buildCalendarToolbar(viewKey)}
     ${buildCalendarGrid(viewKey)}
     ${buildPrintSignatureStatusHtml(viewKey)}
