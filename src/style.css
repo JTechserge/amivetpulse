@@ -1629,10 +1629,9 @@ body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
 /* ---- Panneau de synthèse (sticky) ---- */
 .forecast-summary{
   background:var(--color-surface);border:1px solid var(--color-border);
-  border-radius:12px;padding:16px;position:sticky;top:calc(var(--header-h) + var(--subnav-h) + var(--forecast-bar-h,0px) + 16px);
-  margin-top:12px;
+  border-radius:12px;padding:16px;position:sticky;top:calc(var(--header-h) + var(--subnav-h) + var(--forecast-bar-h,0px) + 8px);
 }
-.forecast-summary .forecast-summary{position:static;margin-top:0;}
+.forecast-summary .forecast-summary{position:static;}
 .forecast-sum-lbl{font-size:12.5px;color:var(--color-text-muted);}
 .forecast-sum-big{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:2px;}
 .forecast-sum-divider{height:1px;background:var(--color-border);margin:13px 0;}
