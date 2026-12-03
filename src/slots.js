@@ -280,8 +280,27 @@ export function isClinicClosed(iso) {
   return !!store.DATA.slots[clinicClosedKey(iso)];
 }
 export function setClinicClosed(iso, closed) {
+  SLOTS.forEach((slot) => delete store.DATA.slots[clinicSlotClosedKey(iso, slot)]);
   if (closed) store.DATA.slots[clinicClosedKey(iso)] = true;
   else delete store.DATA.slots[clinicClosedKey(iso)];
+}
+
+// Fermeture d'une demi-journée. Les deux demi-journées fermées = journée fermée,
+// stockée sous la clé historique (seule lue par le dashboard et la vue annuelle).
+export function clinicSlotClosedKey(iso, slot) {
+  return `${clinicClosedKey(iso)}_${slot}`;
+}
+export function isClinicSlotClosed(iso, slot) {
+  return isClinicClosed(iso) || !!store.DATA.slots[clinicSlotClosedKey(iso, slot)];
+}
+export function setClinicSlotClosed(iso, slot, closed) {
+  const closedSlots = SLOTS.filter((s) => (s === slot ? closed : isClinicSlotClosed(iso, s)));
+  setClinicClosed(iso, closedSlots.length === SLOTS.length);
+  if (closedSlots.length < SLOTS.length) {
+    closedSlots.forEach((s) => {
+      store.DATA.slots[clinicSlotClosedKey(iso, s)] = true;
+    });
+  }
 }
 
 // Fermeture anticipée : heure de fin réduite (ex. "17:00"), ≠ fermeture totale

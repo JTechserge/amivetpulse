@@ -14,7 +14,7 @@ import {
   isClinicClosed,
 } from './slots.js';
 
-let _switchSubPage, _switchView, _openDaySidebar, _saveViewState, _buildLegendColors, _GROUP_VIEWS;
+let _switchSubPage, _switchView, _openDaySidebar, _saveViewState, _buildLegendColors, _buildLegendToggle, _GROUP_VIEWS;
 let _saveData, _snapshotBeforeChange;
 export function setupAnnualView({
   switchSubPage,
@@ -22,6 +22,7 @@ export function setupAnnualView({
   openDaySidebar,
   saveViewState,
   buildLegendColors,
+  buildLegendToggle,
   GROUP_VIEWS,
   saveData,
   snapshotBeforeChange,
@@ -31,6 +32,7 @@ export function setupAnnualView({
   _openDaySidebar = openDaySidebar;
   _saveViewState = saveViewState;
   _buildLegendColors = buildLegendColors;
+  _buildLegendToggle = buildLegendToggle;
   _GROUP_VIEWS = GROUP_VIEWS;
   _saveData = saveData;
   _snapshotBeforeChange = snapshotBeforeChange;
@@ -420,7 +422,7 @@ export function renderAnnualViewForGroup(group) {
     <p class="section-desc" style="margin-bottom:12px;">Heatmap de présence — cliquez une cellule pour voir le détail du jour.${histYear ? ' Année passée : consultation seule.' : ''}</p>
     ${yearToggle}
     <div class="card" style="padding:14px;">${buildHeatmap(effectiveCfg.year, effectiveCfg.people)}</div>
-    <div class="legend" style="margin-top:12px;padding:10px 16px;">${_buildLegendColors(effectiveCfg.people)}</div>
+    ${_buildLegendToggle(_buildLegendColors(effectiveCfg.people))}
   `;
   container.querySelector(`#${group}-annual-year-toggle`).addEventListener('click', (e) => {
     const btn = e.target.closest('button');

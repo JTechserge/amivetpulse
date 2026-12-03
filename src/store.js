@@ -59,4 +59,11 @@ export const store = {
   // Outil de peinture actif dans la vue calendrier mensuel ASV
   // Valeurs possibles : 'opening' | 'closing' | 'repos' | 'conge' | 'maladie' | 'erase'
   calMonthPaintMode: 'opening',
+
+  // Outil actif sur le calendrier vétérinaire des associés : 'presence' |
+  // 'absence' | 'closure', ou null = clic cyclique vide → présent → absent.
+  vetPaintMode: null,
+
+  // Légende sous les calendriers : masquée par défaut, commune à toutes les vues.
+  legendOpen: false,
 };

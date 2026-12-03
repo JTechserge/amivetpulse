@@ -53,6 +53,8 @@ import {
   setOvertimeNote,
   isClinicClosed,
   setClinicClosed,
+  isClinicSlotClosed,
+  setClinicSlotClosed,
   getClinicEarlyClose,
   setClinicEarlyClose,
   isMonthClosed,
@@ -228,8 +230,40 @@ function updateCellDOM(cellEl) {
   cellEl.title = info.title || '';
 }
 
+// Clinique fermée sur ce créneau : aucune saisie, ni vétérinaire ni ASV.
+function refuseIfClosed(iso, slot) {
+  if (slot ? !isClinicSlotClosed(iso, slot) : !isClinicClosed(iso)) return false;
+  showToast('Clinique fermée — saisie impossible', '🏥');
+  return true;
+}
+
+// Légende repliable : masquée par défaut, état commun à toutes les vues.
+function buildLegendToggle(contentHtml) {
+  const open = store.legendOpen;
+  return `
+    <div class="legend-wrap">
+      <button type="button" class="btn btn-sm legend-toggle" aria-expanded="${open}">${open ? 'Masquer la légende' : 'Afficher la légende'}</button>
+      <div class="legend"${open ? '' : ' hidden'}>${contentHtml}</div>
+    </div>`;
+}
+
+// Outils du calendrier vétérinaire des associés (le salarié a son propre jeu).
+function isVetPartnerTools() {
+  return store.currentUser?.role === 'admin' || store.currentUser?.role === 'vet';
+}
+function activeVetTool() {
+  return isVetPartnerTools() ? store.vetPaintMode : null;
+}
+
 function updateHalfDOM(halfEl) {
   const { date: iso, person: personId, slot } = halfEl.dataset;
+  if (isClinicSlotClosed(iso, slot) && isVetPerson(personId)) {
+    halfEl.className = `cal-wg-half cal-wg-half-clinic-closed${activeVetTool() === 'closure' ? ' clinic-closed-editable' : ''}`;
+    halfEl.style.cssText = '';
+    halfEl.textContent = '';
+    halfEl.title = 'Clinique fermée';
+    return;
+  }
   const info = cellRenderInfo(iso, personId, slot);
   const [y, m] = iso.split('-').map(Number);
   const locked = isMonthSigned(personId, y, m - 1);
@@ -290,7 +324,26 @@ function buildCalendarToolbar(viewKey) {
       <button class="paint-tool${store.calMonthPaintMode === 'accident' ? ' active' : ''}" data-paint="accident" title="Accident du travail (direct, sans approbation)">🤕 Accident</button>
       <button class="paint-tool paint-tool-erase${store.calMonthPaintMode === 'erase' ? ' active' : ''}" data-paint="erase" title="Gomme — efface la case (retour au repos)">🧹 Gomme</button>
     </div>`
-      : '';
+      : isVetPartnerTools()
+        ? `
+    <div class="cal-paint-bar" id="cal-paint-bar-${viewKey}">
+      <span style="font-size:11px;font-weight:600;color:var(--color-text-muted);">Outil :</span>
+      ${[
+        ['presence', '✅ Présence', 'Présence — cliquer ou glisser sur les demi-journées'],
+        ['absence', '🏖️ Absence', 'Absence — cliquer ou glisser sur les demi-journées'],
+        [
+          'closure',
+          '🏥 Clinique fermée',
+          'Fermeture de la clinique — cliquer sur une demi-journée fermée pour la rouvrir',
+        ],
+      ]
+        .map(
+          ([mode, label, title]) =>
+            `<button class="paint-tool${store.vetPaintMode === mode ? ' active' : ''}" data-vet-paint="${mode}" aria-pressed="${store.vetPaintMode === mode}" title="${title}. Recliquer sur l’outil pour le désactiver.">${label}</button>`
+        )
+        .join('')}
+    </div>`
+        : '';
   return `
     <div class="cal-sticky-bar">
     <div class="cal-toolbar">
@@ -300,6 +353,7 @@ function buildCalendarToolbar(viewKey) {
         <button class="btn-icon" id="cal-next-${viewKey}" aria-label="Mois suivant">→</button>
         ${todayBtn}
       </div>
+      ${cfg.forecast ? '<div class="forecast-banner">⚠️ Vue prévisionnelle — données indicatives non confirmées</div>' : ''}
       <div class="cal-toolbar-actions">
         <button class="btn-icon undo-btn" id="cal-undo-${viewKey}" aria-label="Annuler la dernière action" title="Annuler la dernière action (Cmd/Ctrl+Z)" ${store.UNDO_STACK.length === 0 ? 'disabled' : ''}>↩️</button>
         ${canClearMonth ? `<button class="btn btn-sm btn-danger" id="cal-clear-month-${viewKey}" aria-label="Vider le mois affiché">🗑️ Vider le mois</button>` : ''}
@@ -621,7 +675,8 @@ function buildWeekGrid(year, month, people) {
   </div>`;
 
   const leaveRuns = {};
-  if (!isASV) {
+  // Outil actif : pas de fusion, pour que chaque demi-journée reste cliquable.
+  if (!isASV && !activeVetTool()) {
     const buildRun = (runDays, pid) => {
       // Pas de fusion pour une seule demi-journée isolée
       if (runDays.length === 1 && SLOTS.filter((s) => getSlotState(runDays[0], pid, s) === 'absent').length <= 1)
@@ -686,7 +741,10 @@ function buildWeekGrid(year, month, people) {
         const dt = new Date(year, month, d);
         if (isoWeekday(dt) === 6) continue;
         const di = fmtISO(dt);
-        const isAbs = getSlotState(di, p.id, 'M') === 'absent' || getSlotState(di, p.id, 'AM') === 'absent';
+        // Une demi-journée de fermeture interrompt la fusion, sinon le bloc la masquerait.
+        const halfClosed = !isClinicClosed(di) && SLOTS.some((s) => isClinicSlotClosed(di, s));
+        const isAbs =
+          !halfClosed && (getSlotState(di, p.id, 'M') === 'absent' || getSlotState(di, p.id, 'AM') === 'absent');
         if (isAbs) {
           const t = dayRunType(di, p.id);
           if (runDays.length > 0 && t !== runType) {
@@ -741,10 +799,8 @@ function buildWeekGrid(year, month, people) {
             : '';
           const toolsHtml = !isSun
             ? `<div class="cal-wg-tools">
-        ${isVetAdmin ? `<button class="cal-wg-tool-btn${clinicClosed ? ' clinic-close-active' : ''}" data-clinic-close="${iso}" title="${clinicClosed ? 'Clinique fermée — cliquer pour rouvrir' : 'Fermer la clinique ce jour'}">${clinicClosed ? '🔓' : '🏥'}</button>` : ''}
         ${isVetAdmin && !clinicClosed ? `<button class="cal-wg-tool-btn${earlyClose ? ' early-close-active' : ''}" data-early-close="${iso}" title="${earlyClose ? `Fermeture anticipée ${earlyClose} — cliquer pour modifier` : 'Définir une fermeture anticipée'}">⏰${earlyClose ? `<span class="early-close-badge">${earlyClose}</span>` : ''}</button>` : ''}
         ${isVetAdmin ? `<button class="cal-wg-tool-btn${hasComment ? ' has-comment' : ''}" data-action="comment" data-date="${iso}" aria-label="Commentaire du ${day}/${month + 1}" title="${hasComment ? escapeHTML(comment) : 'Ajouter un commentaire'}">💬${hasComment ? '<span class="cal-comment-dot" aria-hidden="true"></span>' : ''}</button>` : commentFlag}
-        ${isVetAdmin ? `<button class="cal-wg-tool-btn" data-action="edit-day" data-date="${iso}" aria-label="Édition rapide du ${day}/${month + 1}">✏️</button>` : ''}
       </div>`
             : `<div class="cal-wg-tools">${commentFlag}</div>`;
           const dayHead = `<div class="cal-wg-day-head">
@@ -912,19 +968,24 @@ function buildWeekGrid(year, month, people) {
             continue;
           }
           // Cellule normale (présent / vide)
-          const isClosed = isClinicClosed(iso);
+          const closureTool = !isASV && activeVetTool() === 'closure';
           const halves = SLOTS.map((slot) => {
+            const isClosed = isClinicSlotClosed(iso, slot);
             const info = cellRenderInfo(iso, person.id, slot);
             const lockCls = isClosed
-              ? ' cal-wg-half-clinic-closed'
+              ? ` cal-wg-half-clinic-closed${closureTool ? ' clinic-closed-editable' : ''}`
               : locked
                 ? ' cal-wg-half-locked'
                 : noEdit
                   ? ' cal-wg-half-readonly'
                   : '';
             const stateCls = isClosed ? '' : info.stateClass ? ` cal-wg-half-${info.stateClass}` : '';
-            const isBlocked = blocked || isClosed;
-            const title = isClosed ? 'Clinique fermée' : blocked ? blockTitle : info.title || '';
+            const isBlocked = blocked || (isClosed && !closureTool);
+            const title = isClosed
+              ? `Clinique fermée${closureTool ? ' — cliquer pour rouvrir' : ''}`
+              : blocked
+                ? blockTitle
+                : info.title || '';
             return `<div class="cal-wg-half${stateCls}${lockCls}" data-date="${iso}" data-person="${person.id}" data-slot="${slot}" ${isBlocked ? 'data-action="locked"' : ''} style="${isClosed ? '' : info.style || ''}" tabindex="${isBlocked ? '-1' : '0'}" role="button" title="${escapeHTML(title)}" aria-label="${cellAriaLabel(iso, person.id, slot)}">${isClosed ? '' : info.html || (slot === 'M' ? 'Mat.' : 'A-m.')}</div>`;
           }).join('');
           cells += `<div class="cal-wg-pstrip${archived ? ' pstrip-archived' : ''}" data-person="${person.id}" style="grid-column:span 2">${halves}</div>`;
@@ -1131,8 +1192,7 @@ function buildLegendColors(people = PEOPLE) {
 
 function buildLegend(people = PEOPLE) {
   const hasASV = people.some((p) => isASVPerson(p.id));
-  return `
-    <div class="legend">
+  return buildLegendToggle(`
       ${buildLegendColors(people)}
       <div class="legend-row">
         ${
@@ -1147,15 +1207,14 @@ function buildLegend(people = PEOPLE) {
           <span class="legend-help-item">🖱️ <strong>Clic</strong> sur une case : fait défiler Vide → Présent → Absent</span>
           <span class="legend-help-item">↔️ <strong>Glisser</strong> le clic sur plusieurs cases : les remplit toutes d'un coup</span>
           <span class="legend-help-item">👆 <strong>Clic droit</strong> (ou appui long) sur une case : ouvre la saisie d'un motif d'absence</span>
-          <span class="legend-help-item">🏥 <strong>Fermer</strong> / 🔓 <strong>Ouvert</strong> : marque la clinique fermée ce jour (grise tous les créneaux)</span>
+          <span class="legend-help-item">🎨 <strong>Outils</strong> Présence / Absence : posent directement l'état choisi ; recliquer sur l'outil pour le désactiver</span>
+          <span class="legend-help-item">🏥 <strong>Clinique fermée</strong> : ferme la demi-journée pour tous et efface les saisies vétérinaires ; recliquer sur la case pour rouvrir</span>
           <span class="legend-help-item">⏰ <strong>Fin anticipée</strong> : définit une heure de fermeture anticipée (réduit les heures ASV)</span>
           <span class="legend-help-item">💬 <strong>Note</strong> : ajoute un commentaire sur le jour — une pastille rouge signale les jours commentés, le texte s'affiche au survol</span>
-          <span class="legend-help-item">✏️ <strong>Modifier</strong> : édition rapide des absences du jour</span>
         `
         }
       </div>
-    </div>
-  `;
+  `);
 }
 
 function buildSignaturePanelHtml(viewKey) {
@@ -1336,18 +1395,8 @@ function renderCalendarView(viewKey) {
   const cfg = store.CAL_VIEWS[viewKey];
   const container = document.getElementById(cfg.containerId);
   if (!container || !cfg) return;
-  const banner = cfg.forecast
-    ? `
-    <div class="forecast-banner">⚠️ Vue prévisionnelle — données indicatives non confirmées</div>
-  `
-    : '';
-  const title = cfg.forecast
-    ? `<h2 class="section-title">Prévisionnel ${cfg.year} — ${cfg.label}</h2>`
-    : '';
   // eslint-disable-next-line no-unsanitized/property
   container.innerHTML = `
-    ${banner}
-    ${title}
     ${buildCalendarToolbar(viewKey)}
     ${buildCalendarGrid(viewKey)}
     ${buildPrintSignatureStatusHtml(viewKey)}
@@ -1361,19 +1410,6 @@ function renderCalendarView(viewKey) {
     btn.onclick = () => adminRequestSignature(viewKey, btn.dataset.adminRequestSign);
   });
   if (!viewKey.startsWith('asv') && (store.currentUser?.role === 'admin' || store.currentUser?.role === 'vet')) {
-    container.querySelectorAll('[data-clinic-close]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const iso = btn.dataset.clinicClose;
-        const nowClosed = !isClinicClosed(iso);
-        setClinicClosed(iso, nowClosed);
-        if (nowClosed) {
-          clearDayAllPeople(iso);
-          setClinicEarlyClose(iso, '');
-        }
-        _saveData();
-        renderCalendarView(viewKey);
-      });
-    });
     container.querySelectorAll('[data-early-close]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const iso = btn.dataset.earlyClose;
@@ -1417,8 +1453,9 @@ function calViewKeyOfEventTarget(target) {
 }
 
 function cycleCellAndSave(cell) {
-  _snapshotBeforeChange();
   const { date: iso, person: personId, slot } = cell.dataset;
+  if (refuseIfClosed(iso, slot)) return;
+  _snapshotBeforeChange();
   const next = cycleState(getSlotState(iso, personId, slot));
   setSlotState(iso, personId, slot, next);
   updateHalfDOM(cell);
@@ -1426,13 +1463,28 @@ function cycleCellAndSave(cell) {
 }
 
 let dragCtx = null;
+let lastTouchAt = 0;
 // Jeu d'outils réduit du vétérinaire salarié (pas de postes O/F/D : le
 // calendrier vétérinaire ne fait pas de suivi horaire).
 const VET_EMPLOYE_PAINT_MODES = ['presence', 'conge', 'maladie', 'accident', 'erase'];
 
 let mergedLPCtx = null; // long-press sur blocs fusionnés (VET overlay ou ASV pstrip)
 
-function startDrag(cell) {
+// Ferme ou rouvre une demi-journée. Fermer efface les saisies vétérinaires du
+// créneau ; les plannings ASV (heures) ne sont pas modifiés.
+function paintClosure(iso, slot, closed) {
+  if (isClinicSlotClosed(iso, slot) === closed) return;
+  setClinicSlotClosed(iso, slot, closed);
+  if (closed) {
+    PEOPLE.forEach((p) => {
+      setSlotState(iso, p.id, slot, 'empty');
+      setChangeDecision(iso, p.id, slot, null);
+    });
+    if (isClinicClosed(iso)) setClinicEarlyClose(iso, '');
+  }
+}
+
+function startDrag(cell, isTouch = false) {
   const { date: iso, person: personId, slot } = cell.dataset;
   const isASVDrag = _getCurrentView() === 'asv' && isASVPerson(personId);
   // Le vétérinaire salarié peint sur le calendrier vétérinaire avec son jeu
@@ -1440,6 +1492,10 @@ function startDrag(cell) {
   const isVetEmployeDrag =
     store.currentUser?.role === 'vet_employe' && _getCurrentView() === 'vets' && isVetPerson(personId);
   const isToolDrag = isASVDrag || isVetEmployeDrag;
+  // Associés : outil du calendrier vétérinaire, ou clic cyclique si aucun.
+  const isVetPartnerDrag = isVetPartnerTools() && isVetPerson(personId);
+  const vetTool = isVetPartnerDrag ? activeVetTool() : null;
+  if (vetTool !== 'closure' && refuseIfClosed(iso, slot)) return;
   // Lot 6 : bloquer les modifications ASV sur un mois clôturé, sauf pour un
   // associé (save-planning les lui accepte, et les refuse à tout autre).
   if (isASVDrag && !isCurrentUserPartner()) {
@@ -1451,7 +1507,11 @@ function startDrag(cell) {
   }
   _snapshotBeforeChange();
   let paintValue;
-  if (
+  if (vetTool === 'closure') {
+    paintValue = isClinicSlotClosed(iso, slot) ? 'open' : 'closed';
+  } else if (vetTool) {
+    paintValue = vetTool === 'presence' ? 'present' : 'absent';
+  } else if (
     isToolDrag &&
     (store.calMonthPaintMode === 'opening' ||
       store.calMonthPaintMode === 'closing' ||
@@ -1479,8 +1539,17 @@ function startDrag(cell) {
     cancelled: false,
     touched: new Set(),
     viewKey: calViewKeyOfEventTarget(cell),
-    paintMode: isToolDrag || store.calMonthPaintMode === 'erase' ? store.calMonthPaintMode : null,
+    // La gomme choisie côté ASV ne s'applique pas au calendrier vétérinaire.
+    paintMode: isVetPartnerDrag
+      ? vetTool
+      : isToolDrag || store.calMonthPaintMode === 'erase'
+        ? store.calMonthPaintMode
+        : null,
+    isTouch,
+    vetTool,
     longPressTimer: setTimeout(() => {
+      // Fermeture : l'appui long ne doit pas ouvrir la saisie d'un motif d'absence.
+      if (dragCtx?.paintMode === 'closure') return;
       if (dragCtx && !dragCtx.moved) {
         dragCtx.cancelled = true;
         openAbsenceLabelPopover(cell, true);
@@ -1492,6 +1561,16 @@ function startDrag(cell) {
 
 function applyPaint(cell, value) {
   const { date: iso, person: personId, slot } = cell.dataset;
+  if (dragCtx.paintMode === 'closure') {
+    paintClosure(iso, slot, value === 'closed');
+    dragCtx.touched.add(`${iso}|clinic|${slot}`);
+    cell
+      .closest('[data-cal-view]')
+      ?.querySelectorAll(`.cal-wg-half[data-date="${iso}"][data-slot="${slot}"]`)
+      .forEach(updateHalfDOM);
+    return;
+  }
+  if (isClinicSlotClosed(iso, slot)) return;
   // Outil congé : ne jamais écraser un arrêt maladie ou un accident du travail déjà posé
   if (dragCtx.paintMode === 'conge') {
     const lc = getSlotLabel(iso, personId, slot).toLowerCase().trim();
@@ -1576,9 +1655,16 @@ function enterDragCell(cell) {
   if (!dragCtx || dragCtx.cancelled) return;
   dragCtx.moved = true;
   clearTimeout(dragCtx.longPressTimer);
+  // Fermeture au doigt : un appui par case, jamais en faisant défiler la page.
+  if (dragCtx.paintMode === 'closure' && dragCtx.isTouch) {
+    dragCtx.cancelled = true;
+    return;
+  }
   // On ignore les cases de l'autre collaborateur : seul celui sélectionné au clic initial
   // peut être peint/fusionné pendant ce glisser.
   if (cell.dataset.person !== dragCtx.personId) return;
+  // La case de départ ne reçoit pas de mouseover : avec un outil vétérinaire, la peindre aussi.
+  if (dragCtx.vetTool && dragCtx.touched.size === 0) applyPaint(dragCtx.startCell, dragCtx.paintValue);
   applyPaint(cell, dragCtx.paintValue);
 }
 
@@ -1617,6 +1703,7 @@ function openAbsenceLabelPopover(cell, forceAbsent) {
   const { date: iso, person: personId, slot } = cell.dataset;
   const viewKey = calViewKeyOfEventTarget(cell);
   const person = personOf(personId);
+  if (refuseIfClosed(iso, slot)) return;
   _snapshotBeforeChange();
   if (forceAbsent && getSlotState(iso, personId, slot) !== 'absent') {
     setSlotState(iso, personId, slot, 'absent');
@@ -1866,6 +1953,7 @@ function openOvertimeDayPopover(iso, people, viewKey) {
       }
     });
     if (!valid) return;
+    if (refuseIfClosed(iso)) return;
     _snapshotBeforeChange();
     box.querySelectorAll('[data-overtime-popover-input]').forEach((input) => {
       if (input.disabled) return;
@@ -2012,8 +2100,9 @@ function openDaySidebar(iso, viewKey) {
     sidebar.querySelector('#sidebar-close').onclick = closeSidebar;
     sidebar.querySelectorAll('[data-state-btn]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        _snapshotBeforeChange();
         const { person: personId, slot, state } = btn.dataset;
+        if (state !== 'empty' && refuseIfClosed(iso, slot)) return;
+        _snapshotBeforeChange();
         setSlotState(iso, personId, slot, state);
         if (state !== 'absent') setSlotLabel(iso, personId, slot, '');
         _saveData();
@@ -2032,6 +2121,7 @@ function openDaySidebar(iso, viewKey) {
     sidebar.querySelectorAll('[data-overtime-input]').forEach((input) => {
       input.addEventListener('change', () => {
         const mins = parseInt(input.value, 10) || 0;
+        if (mins !== 0 && refuseIfClosed(iso)) return renderBody();
         const noteInput = sidebar.querySelector(`[data-overtime-note-sidebar][data-person="${input.dataset.person}"]`);
         if (mins < 0 && noteInput && !noteInput.value.trim()) {
           noteInput.focus();
@@ -2092,6 +2182,8 @@ function initCalendarInteractions() {
       }
       if (!_canEditSlot(cell.dataset.person)) return;
       e.preventDefault();
+      // Fermeture : ni clic droit, ni clic émulé après un appui (rouvrirait aussitôt).
+      if (activeVetTool() === 'closure' && (e.button !== 0 || Date.now() - lastTouchAt < 1000)) return;
       startDrag(cell);
       return;
     }
@@ -2140,6 +2232,7 @@ function initCalendarInteractions() {
   document.addEventListener(
     'touchstart',
     (e) => {
+      lastTouchAt = Date.now();
       const cell = e.target.closest('.cal-wg-half');
       if (cell && !cell.dataset.action) {
         // Overlay VET : appui court = gomme, appui long = popup intitulé
@@ -2162,7 +2255,7 @@ function initCalendarInteractions() {
           return;
         }
         if (!_canEditSlot(cell.dataset.person)) return;
-        startDrag(cell);
+        startDrag(cell, true);
         return;
       }
       // Bloc fusionné ASV : appui court en mode gomme = effacer, appui long = popup intitulé
@@ -2205,7 +2298,15 @@ function initCalendarInteractions() {
     },
     { passive: true }
   );
+  // Le navigateur a pris la main (défilement) : ne rien fermer.
+  document.addEventListener('touchcancel', () => {
+    if (dragCtx?.paintMode === 'closure') {
+      clearTimeout(dragCtx.longPressTimer);
+      dragCtx = null;
+    }
+  });
   document.addEventListener('touchend', () => {
+    lastTouchAt = Date.now();
     if (mergedLPCtx) {
       clearTimeout(mergedLPCtx.timer);
       const { personId, iso, vk, erase } = mergedLPCtx;
@@ -2293,19 +2394,40 @@ function initCalendarInteractions() {
         // Case verrouillée : ne rien faire
       } else if (!_canEditSlot(cell.dataset.person)) {
         // Lecture seule
+      } else if (activeVetTool() && isVetPerson(cell.dataset.person)) {
+        startDrag(cell);
+        endDrag();
       } else {
         cycleCellAndSave(cell);
       }
     }
   });
 
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.legend-toggle')) return;
+    store.legendOpen = !store.legendOpen;
+    document.querySelectorAll('.legend-wrap').forEach((wrap) => {
+      const btn = wrap.querySelector('.legend-toggle');
+      btn.textContent = store.legendOpen ? 'Masquer la légende' : 'Afficher la légende';
+      btn.setAttribute('aria-expanded', String(store.legendOpen));
+      wrap.querySelector('.legend').hidden = !store.legendOpen;
+    });
+  });
+
   // Boutons paint-tool (sélection de l'outil de peinture mensuelle)
   document.addEventListener('click', (e) => {
     const paintBtn = e.target.closest('.paint-tool');
+    if (paintBtn?.dataset.vetPaint) {
+      const mode = paintBtn.dataset.vetPaint;
+      store.vetPaintMode = store.vetPaintMode === mode ? null : mode;
+      const vk = calViewKeyOfEventTarget(paintBtn);
+      if (vk) renderCalendarView(vk);
+      return;
+    }
     if (paintBtn && paintBtn.dataset.paint) {
       store.calMonthPaintMode = paintBtn.dataset.paint;
       document
-        .querySelectorAll('.paint-tool')
+        .querySelectorAll('.paint-tool[data-paint]')
         .forEach((b) => b.classList.toggle('active', b.dataset.paint === store.calMonthPaintMode));
       return;
     }
@@ -2375,12 +2497,6 @@ function initCalendarInteractions() {
       return;
     }
 
-    const editBtn = e.target.closest('[data-action="edit-day"]');
-    if (editBtn) {
-      openDaySidebar(editBtn.dataset.date, viewKey);
-      return;
-    }
-
     const overtimeBtn = e.target.closest('[data-action="overtime-day"]');
     if (overtimeBtn) {
       openOvertimeDayPopover(overtimeBtn.dataset.date, store.CAL_VIEWS[viewKey].people, viewKey);
@@ -2400,6 +2516,7 @@ export {
   buildOvertimeRowCells,
   buildLegendColors,
   buildLegend,
+  buildLegendToggle,
   renderCalendarView,
   changeMonth,
   goToToday,

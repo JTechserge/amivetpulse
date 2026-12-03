@@ -622,9 +622,9 @@ tbody .row-label{border-top:1.5px solid var(--color-border);}
 .cal-wg-comment-flag{position:relative;width:16px;height:16px;font-size:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:help;}
 .cal-comment-dot{position:absolute;top:0;right:0;width:5px;height:5px;border-radius:50%;background:var(--color-comment-dot);box-shadow:0 0 0 1px var(--color-surface);pointer-events:none;}
 .cal-wg-persons{flex:1;display:flex;flex-direction:column;padding:0 3px 3px;gap:2px;}
-.cal-wg-pstrip{display:flex;border-radius:4px;overflow:hidden;min-height:20px;border:0.5px solid transparent;}
+.cal-wg-pstrip{display:flex;border-radius:4px;overflow:hidden;min-height:25px;border:0.5px solid transparent;}
 .cal-wg-pstrip-null{background:var(--color-secondary);}
-.cal-wg-half{flex:1;display:flex;align-items:center;justify-content:center;font-size:7.5px;font-weight:600;cursor:pointer;transition:filter var(--transition);color:var(--color-text-muted);background:var(--color-surface);user-select:none;overflow:hidden;white-space:nowrap;}
+.cal-wg-half{flex:1;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;cursor:pointer;transition:filter var(--transition);color:var(--color-text-muted);background:var(--color-surface);user-select:none;overflow:hidden;white-space:nowrap;}
 .cal-wg-half+.cal-wg-half{border-left:0.5px solid rgba(128,128,128,0.15);}
 .cal-wg-half:hover{filter:brightness(0.94);}
 .cal-wg-half-absent,.cal-wg-half-leave-approved{background:var(--color-absent);color:var(--color-absent-text);}
@@ -640,7 +640,7 @@ tbody .row-label{border-top:1.5px solid var(--color-border);}
 .cal-wg-half-opening{background:var(--color-opening);border-color:var(--color-opening-border);color:var(--color-opening-text);}
 .cal-wg-half-closing{background:var(--color-closing);border-color:var(--color-closing-border);color:var(--color-closing-text);}
 .cal-wg-label-spacer{background:var(--color-secondary);border-right:1px solid var(--color-border);}
-.cal-wg-plabel{display:flex;align-items:center;justify-content:center;min-height:20px;border-radius:3px;font-size:8px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--color-secondary);border-right:1px solid var(--color-border);padding:0 2px;}
+.cal-wg-plabel{display:flex;align-items:center;justify-content:center;min-height:25px;border-radius:3px;font-size:8px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:var(--color-secondary);border-right:1px solid var(--color-border);padding:0 2px;}
 .plabel-archived{opacity:0.4;}
 .cal-wg-half-locked{cursor:not-allowed;opacity:0.62;filter:grayscale(35%);}
 .cal-wg-half-locked:hover{filter:grayscale(35%);}
@@ -649,6 +649,7 @@ tbody .row-label{border-top:1.5px solid var(--color-border);}
 .cal-wg-half-nonworking{background:repeating-linear-gradient(135deg,#f1f5f9 0 4px,#e8edf2 4px 8px);cursor:default;pointer-events:none;}
 .cal-wg-half-nonworking:hover{background:repeating-linear-gradient(135deg,#f1f5f9 0 4px,#e8edf2 4px 8px);}
 .cal-wg-half-clinic-closed{background:repeating-linear-gradient(45deg,#e2e8f0 0 3px,#cbd5e1 3px 6px);cursor:not-allowed;pointer-events:none;}
+.cal-wg-half-clinic-closed.clinic-closed-editable{pointer-events:auto;cursor:pointer;}
 .cal-wg-half-clinic-closed:hover{background:repeating-linear-gradient(45deg,#e2e8f0 0 3px,#cbd5e1 3px 6px);}
 .pstrip-archived .cal-wg-half{opacity:0.40;filter:grayscale(60%);cursor:default;}
 .pstrip-archived .cal-wg-half:hover{filter:grayscale(60%);}
@@ -677,7 +678,9 @@ tbody .row-label{border-top:1.5px solid var(--color-border);}
 /* ============================================================
    Légende
    ============================================================ */
-.legend{margin-top:18px;padding:14px 16px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);}
+.legend-wrap{margin-top:18px;}
+.legend[hidden]{display:none;}
+.legend{margin-top:10px;padding:14px 16px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);}
 .legend-row{display:flex;gap:22px;align-items:center;flex-wrap:wrap;}
 .legend-row + .legend-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--color-border);}
 .legend-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--color-text-muted);font-weight:500;}
@@ -965,7 +968,6 @@ table.recap-table tfoot td{font-weight:800;border-top:2px solid var(--color-bord
 /* ===== Feature 4 : Fermeture clinique mensuelle ===== */
 .cal-wg-day-clinic-closed{background:repeating-linear-gradient(45deg,rgba(0,0,0,0.03) 0px,rgba(0,0,0,0.03) 4px,transparent 4px,transparent 8px);}
 .cal-wg-day-clinic-closed .cal-wg-daynum{opacity:0.5;}
-.cal-wg-tool-btn.clinic-close-active{background:rgba(239,68,68,0.12);border-radius:4px;}
 .cal-wg-tool-btn.early-close-active{background:rgba(234,179,8,0.15);border-radius:4px;position:relative;}
 .early-close-badge{font-size:8px;font-weight:700;background:rgba(234,179,8,0.9);color:#713f12;border-radius:3px;padding:0 3px;margin-left:2px;vertical-align:middle;}
 /* Vue VET : boutons outils légèrement agrandis */
@@ -1426,7 +1428,7 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
   .cal-wg-daynum { width:20px; height:20px; font-size:11px; }
   .cal-wg-day-head { padding:4px 4px 2px; min-height:26px; gap:2px; }
   .cal-wg-persons { padding:0 2px 2px; gap:1px; }
-  .cal-wg-pstrip { min-height:17px; border-radius:3px; }
+  .cal-wg-pstrip { min-height:23px; border-radius:3px; }
   .cal-wg-half { font-size:0; }
   .cal-wg-holiday-name { display:none; }
   .cal-wg-dh { font-size:9px; padding:7px 0; }
@@ -1706,7 +1708,7 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 :root[data-theme="dark"] .forecast-signed-banner{background:var(--color-cp);color:var(--color-cp-text);}
 
 @media print{
-  .app-header,.sub-nav-row,.legend,.section-desc,.forecast-banner,
+  .app-header,.sub-nav-row,.legend-wrap,.section-desc,.forecast-banner,
   .cal-toolbar-actions,.cal-col-tools,#toast-container,.signature-panel{display:none!important;}
   .cal-month-nav button{display:none!important;}
   body{background:#fff;}
@@ -1737,3 +1739,7 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
 /* Quota annuel de CP des ASV dépassé */
 .cp-quota-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:#FEE2E2;color:#991B1B;font-size:12.5px;font-weight:600;}
 .cp-quota-banner{margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;font-size:13px;font-weight:600;}
+/* Encart prévisionnel à côté du mois (barre d'outils du calendrier). */
+.cal-toolbar .forecast-banner{flex:0 1 auto;margin:0 auto 0 0;padding:6px 14px;}
+/* Impression : lignes compactes, pour garder le mois sur la même hauteur de page. */
+@media print{.cal-wg-pstrip,.cal-wg-plabel{min-height:20px;}.cal-wg-half{font-size:7.5px;}}

@@ -18,6 +18,7 @@ import {
   getMinusMins,
   setMinusMins,
   getOvertimeHours,
+  isClinicClosed,
   isMonthClosed,
   isCurrentUserPartner,
   getSlotNominalH,
@@ -641,6 +642,12 @@ function renderWeekViewASV() {
         }
       }
       const val = parseInt(sel.value, 10);
+      // Clinique fermée : aucune saisie d'heures (la remise à zéro reste possible).
+      if (val !== 0 && isClinicClosed(ciso)) {
+        showToast('Clinique fermée — saisie impossible', '🏥');
+        sel.value = String(ctype === 'plus' ? getPlusMins(ciso, cpid) : getMinusMins(ciso, cpid));
+        return;
+      }
       _snapshotBeforeChange();
       if (ctype === 'plus') setPlusMins(ciso, cpid, val);
       else setMinusMins(ciso, cpid, val);

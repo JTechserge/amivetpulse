@@ -294,7 +294,7 @@ const sectionScenariosAssocie = {
         "Cliquer sur la demi-journée : chaque clic fait défiler <strong>Vide → Présent → Absent</strong>. Glisser remplit plusieurs cases d'un coup",
         "Pour préciser le motif : <strong>appui long</strong> (environ une demi-seconde) sur la case → fenêtre « Motif d'absence », texte libre ou raccourcis Vacances, Formation, Congrès, Maladie, RTT, Rendez-vous médical",
       ],
-      tip: '💡 En tête de chaque jour : ✏️ édite la journée entière, 💬 ajoute un commentaire, 🏥 ferme la clinique ce jour, ⏰ enregistre une fermeture anticipée (qui réduit les heures ASV).',
+      tip: '💡 En tête de chaque jour : 💬 ajoute un commentaire, ⏰ enregistre une fermeture anticipée (qui réduit les heures ASV). Les outils ✅ Présence, 🏖️ Absence et 🏥 Clinique fermée posent directement une demi-journée ; recliquer sur l’outil pour le désactiver.',
     },
     {
       t: 'scenario',
