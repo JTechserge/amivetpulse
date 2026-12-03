@@ -410,7 +410,7 @@ export function renderAnnualViewForGroup(group) {
       </div>`
       : `<div class="year-toggle" id="${group}-annual-year-toggle" style="margin-bottom:12px;">
         ${historyButtons}
-        <button data-mode="current" class="${effectiveMode === 'current' ? 'active' : ''}">${baseYear} — Réalisé</button>
+        <button data-mode="current" class="${effectiveMode === 'current' ? 'active' : ''}">${baseYear}</button>
         ${nextOpen ? `<button data-mode="next" class="${effectiveMode === 'next' ? 'active' : ''}">${baseYear + 1}</button>` : ''}
       </div>`;
 
