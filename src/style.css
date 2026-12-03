@@ -1607,12 +1607,14 @@ body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
 .forecast-wk-cp{background:var(--color-cp);}
 .forecast-wk-cp:hover{background:var(--color-cp);}
 .forecast-wk-num{width:28px;color:var(--color-text-muted);font-size:11px;font-weight:600;flex-shrink:0;}
-.forecast-wk-date{flex:1;color:var(--color-text-muted);font-size:11.5px;white-space:nowrap;}
+.forecast-wk-date{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--color-text-muted);font-size:11.5px;white-space:nowrap;}
 .forecast-h-input{
-  width:50px;height:30px;border:1px solid var(--color-border);border-radius:8px;
-  text-align:right;padding:0 6px;font-size:13px;font-weight:600;
+  width:64px;flex-shrink:0;height:30px;border:1px solid var(--color-border);border-radius:8px;
+  text-align:right;appearance:textfield;-moz-appearance:textfield;padding:0 6px;font-size:13px;font-weight:600;
   font-family:inherit;color:var(--color-text);background:var(--color-surface);
 }
+/* Les flèches du navigateur mangeaient la fin du nombre (« 26,5 » coupé). */
+.forecast-h-input::-webkit-inner-spin-button,.forecast-h-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
 .forecast-h-input:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(234,88,12,.12);}
 .forecast-h-input:disabled{opacity:.5;cursor:not-allowed;}
 .forecast-wk-unit{font-size:11px;color:var(--color-text-muted);width:8px;}
