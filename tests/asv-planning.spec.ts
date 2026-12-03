@@ -56,7 +56,7 @@ test.describe('Système impression mensuelle — JS', () => {
   test("le bundle contient le code d'impression mensuelle A4 (format A4, colonnes H.supp.)", async ({ request }) => {
     const res = await request.get('./');
     const html = await res.text();
-    const jsLink = html.match(/src="([^"]*\.js)"/)?.[1];
+    const jsLink = html.match(/src="([^"]*\/assets\/[^"]*\.js)"/)?.[1];
     expect(jsLink).toBeTruthy();
     const jsRes = await request.get(jsLink!);
     const js = await jsRes.text();
@@ -71,7 +71,7 @@ test.describe('Système impression mensuelle — JS', () => {
   test('le bundle contient le code change-pending (_chg, fenêtre 14j, repos planifié)', async ({ request }) => {
     const res = await request.get('./');
     const html = await res.text();
-    const jsLink = html.match(/src="([^"]*\.js)"/)?.[1];
+    const jsLink = html.match(/src="([^"]*\/assets\/[^"]*\.js)"/)?.[1];
     const jsRes = await request.get(jsLink!);
     const js = await jsRes.text();
     // Clé de stockage des modifications urgentes

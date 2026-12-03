@@ -2,7 +2,7 @@
 // Incrémenter CACHE_VERSION à chaque déploiement : Safari purge le SW après 7 jours
 // sans visite, donc un iOS qui revient après une coupure doit retrouver une version
 // fraîche plutôt qu'un cache figé indéfiniment.
-const CACHE_VERSION = 'amivet-v32';
+const CACHE_VERSION = 'amivet-v33';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 
@@ -76,6 +76,21 @@ async function networkFirst(request, cacheName) {
   }
 }
 
+// Copie hors ligne rangée sans les paramètres : un lien ?sign=… ne doit pas être conservé.
+async function freshPage(request, url) {
+  const cache = await caches.open(STATIC_CACHE);
+  const key = url.origin + url.pathname;
+  try {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response.ok) cache.put(key, response.clone());
+    return response;
+  } catch (err) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    throw err;
+  }
+}
+
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -96,8 +111,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.endsWith('/amivet-pulse.html') || url.pathname === '/' || url.pathname.endsWith('/index.html')) {
-    event.respondWith(networkFirst(request, STATIC_CACHE));
+  // Pages : toujours la dernière version du site, sans passer par le cache du navigateur
+  // (10 min sur GitHub Pages), sinon une page ancienne demande des fichiers supprimés.
+  if (request.mode === 'navigate' && url.origin === self.location.origin) {
+    event.respondWith(freshPage(request, url));
     return;
   }
 
