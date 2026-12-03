@@ -586,7 +586,7 @@ const sectionFeaturesAssocie = {
           html: "Postes et absences à la barre d'outils, alertes, 🔒 clôture du mois, demande de signature des feuilles, 🖨️ impression.",
         },
         { icon: '⏱️', title: 'Hebdomadaire', html: 'Poste O/F, H.supp. et H.manq. par jour, total de la semaine.' },
-        { icon: '🗓️', title: 'Vue annuelle', html: "Présences de l'année en cours." },
+        { icon: '🗓️', title: 'Vue annuelle', html: "Présences de l'année en cours ; l'année suivante s'ajoute chaque 1er décembre." },
         {
           icon: '🔮',
           title: 'Prévisionnel',

@@ -63,6 +63,8 @@ import {
 import { parseForecastHours, forecastDelta, forecastMonthTotal } from './lib/forecast-delta.js';
 import { isShiftAllowedOnSlot, SHIFT_SLOT_MESSAGE } from './lib/shift-rules.js';
 import { mergeHalfDayRanges, formatHalfDayRange } from './lib/notification-batch.js';
+import { lastCalendarYear, shiftMonth } from './lib/calendar-window.js';
+import { parisTodayIso } from './lib/clinic-year.js';
 import { computeLeaveBlocks } from './leave-blocks.js';
 import { getWeekAlerts, computeWeekTotalHours, renderWeekViewASV, openMonthPrintPopup } from './week-view.js';
 
@@ -82,16 +84,18 @@ function setupCalendar({ snapshotBeforeChange, saveData, switchSubPage, canEditS
 }
 
 // Calendrier courant : la navigation couvre l'année écoulée et l'année courante
-// (cfg.baseYear - 1 … cfg.baseYear). Après la bascule, décembre reste atteignable
+// (cfg.baseYear - 1 … cfg.baseYear), plus l'année suivante pour les ASV dès le
+// 1er décembre (cfg.opensNextYear, lib/calendar-window.js). Après la bascule, décembre reste atteignable
 // pour finir les feuilles ASV pendant le délai de grâce, puis en consultation une
 // fois verrouillé (isMonthClosed). Prévisionnel : une seule année, en boucle.
 function changeMonth(viewKey, delta) {
   const cfg = store.CAL_VIEWS[viewKey];
   if (cfg.baseYear) {
     const first = cfg.baseYear - 1;
-    const idx = ((((cfg.year - first) * 12 + cfg.navState.month + delta) % 24) + 24) % 24;
-    cfg.year = first + Math.floor(idx / 12);
-    cfg.navState.month = idx % 12;
+    const last = lastCalendarYear(parisTodayIso(), cfg.baseYear, cfg.opensNextYear === true);
+    const next = shiftMonth({ year: cfg.year, month: cfg.navState.month }, delta, first, last);
+    cfg.year = next.year;
+    cfg.navState.month = next.month;
   } else {
     const m = cfg.navState.month + delta;
     cfg.navState.month = ((m % 12) + 12) % 12;

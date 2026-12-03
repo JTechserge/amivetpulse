@@ -2,6 +2,8 @@ import { PEOPLE, WEEKDAY_NAMES, MONTH_SHORT } from './config.js';
 import { computeLeaveBlocks } from './leave-blocks.js';
 import { escapeHTML, daysInMonth, fmtISO, isoWeekday, holidayName, formatFR } from './utils.js';
 import { store } from './store.js';
+import { isNextYearOpen } from './lib/calendar-window.js';
+import { parisTodayIso } from './lib/clinic-year.js';
 import { historyYears } from './lib/annual-history.js';
 import {
   requiresLeaveApproval,
@@ -362,7 +364,7 @@ export function renderAnnualViewForGroup(group) {
   // déplacé (il peut afficher décembre N-1 pendant le délai de grâce).
   const baseYear = currentCfg.baseYear ?? currentCfg.year;
   // Historique : années passées ayant des données pour ce groupe, en consultation
-  // seule (le calendrier ne navigue que sur N-1 … N, l'édition passe par lui).
+  // seule (le calendrier ne remonte pas avant N-1, l'édition passe par lui).
   const pastYears = historyYears(
     Object.keys(store.DATA.slots),
     baseYear,
@@ -372,20 +374,29 @@ export function renderAnnualViewForGroup(group) {
   const histMatch = /^h(\d{4})$/.exec(mode || '');
   if (histMatch && !pastYears.includes(Number(histMatch[1]))) mode = 'current';
 
-  // Pour ASV, la vue annuelle n'affiche que "Réalisé" (heatmap de l'année courante).
+  // Pour ASV, la vue annuelle n'affiche que "Réalisé" (heatmap de l'année courante)
+  // et, à partir du 1er décembre, l'année suivante ouverte à la saisie.
   // La sous-page "Prévisionnel" est gérée séparément par renderForecastPage (forecast.js).
   if (group === 'asv' && mode === 'forecast') mode = 'current';
+  const nextOpen = currentCfg.opensNextYear === true && isNextYearOpen(parisTodayIso(), baseYear);
+  if (mode === 'next' && !nextOpen) mode = 'current';
   store.annualYearState[group] = mode;
   const histYear = /^h\d{4}$/.test(mode) ? Number(mode.slice(1)) : null;
   const effectiveMode = histYear ? 'history' : mode;
   const effectiveViewKey =
-    effectiveMode === 'history' ? null : effectiveMode === 'current' ? g.calendarViewKey : g.forecastViewKey;
+    effectiveMode === 'history'
+      ? null
+      : effectiveMode === 'current' || effectiveMode === 'next'
+        ? g.calendarViewKey
+        : g.forecastViewKey;
   const effectiveCfg =
     effectiveMode === 'history'
       ? { year: histYear, people: currentCfg.people }
       : effectiveMode === 'current'
         ? { year: baseYear, people: currentCfg.people }
-        : store.CAL_VIEWS[effectiveViewKey];
+        : effectiveMode === 'next'
+          ? { year: baseYear + 1, people: currentCfg.people }
+          : store.CAL_VIEWS[effectiveViewKey];
 
   const historyButtons = pastYears
     .map((y) => `<button data-mode="h${y}" class="${histYear === y ? 'active' : ''}">${y}</button>`)
@@ -400,6 +411,7 @@ export function renderAnnualViewForGroup(group) {
       : `<div class="year-toggle" id="${group}-annual-year-toggle" style="margin-bottom:12px;">
         ${historyButtons}
         <button data-mode="current" class="${effectiveMode === 'current' ? 'active' : ''}">${baseYear} — Réalisé</button>
+        ${nextOpen ? `<button data-mode="next" class="${effectiveMode === 'next' ? 'active' : ''}">${baseYear + 1}</button>` : ''}
       </div>`;
 
   // eslint-disable-next-line no-unsanitized/property

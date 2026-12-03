@@ -97,6 +97,7 @@ function buildCalViews() {
     'asv-current': {
       year: cy,
       baseYear: cy,
+      opensNextYear: true, // N+1 ouverte chaque 1er décembre (lib/calendar-window.js)
       people: ASV_PEOPLE,
       navState: store.calStateAsvCurrent,
       todayNav: true,
