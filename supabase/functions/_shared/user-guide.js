@@ -75,7 +75,7 @@ const sectionIntroAssocie = {
     },
     {
       t: 'info',
-      html: "<strong>Qui fait quoi ?</strong><br>• <strong>Admin</strong> : tout ce que fait un associé, plus les annonces, les signalements, l'ajustement des CP, la synchronisation calendrier et l'export des données.<br>• <strong>Vétérinaire associé</strong> : planning complet, validation des demandes, feuilles de présence et prévisionnels des ASV, tableau de bord, gestion des collaborateurs (sauf les comptes Admin).<br>• <strong>Vétérinaire salarié</strong> : saisit ses présences et ses congés sur le calendrier vétérinaire ; ses congés sont validés par les associés.<br>• <strong>ASV</strong> : saisit sa ligne de planning et ses demandes d'absence, signe sa feuille de présence et son prévisionnel.",
+      html: "<strong>Qui fait quoi ?</strong><br>• <strong>Admin</strong> : tout ce que fait un associé, plus la suppression définitive d'un collaborateur, les annonces, les signalements, l'ajustement des CP, la synchronisation calendrier et l'export des données.<br>• <strong>Vétérinaire associé</strong> : planning complet, validation des demandes, feuilles de présence et prévisionnels des ASV, tableau de bord, gestion des collaborateurs (sauf les comptes Admin).<br>• <strong>Vétérinaire salarié</strong> : saisit ses présences et ses congés sur le calendrier vétérinaire ; ses congés sont validés par les associés.<br>• <strong>ASV</strong> : saisit sa ligne de planning et ses demandes d'absence, signe sa feuille de présence et son prévisionnel.",
     },
   ],
 };
@@ -376,7 +376,7 @@ const sectionScenariosAssocie = {
       steps: [
         '⚙️ → 👥 Gestion des collaborateurs',
         '<strong>🗑️</strong> supprime uniquement le compte de connexion : le planning et la ligne du calendrier sont conservés, on peut réinviter la personne',
-        "<strong>💣</strong> supprime définitivement le collaborateur et toutes ses données (planning, compte, prévisionnel, ajustements CP…). Une seconde confirmation est demandée s'il a des feuilles signées",
+        "<strong>💣</strong> (admin) supprime définitivement le collaborateur et toutes ses données (planning, compte, prévisionnel, ajustements CP…). Une seconde confirmation est demandée s'il a des feuilles signées",
       ],
       tip: '⚠️ La suppression définitive est irréversible.',
     },
@@ -676,7 +676,7 @@ const faqAssocie = [
   },
   {
     q: 'Quelle différence entre 🗑️ et 💣 dans la liste des collaborateurs ?',
-    a: '<strong>🗑️</strong> supprime le compte de connexion seulement : le planning reste et la personne peut être réinvitée. <strong>💣</strong> supprime définitivement le collaborateur et toutes ses données.',
+    a: '<strong>🗑️</strong> supprime le compte de connexion seulement : le planning reste et la personne peut être réinvitée. <strong>💣</strong> (admin) supprime définitivement le collaborateur et toutes ses données.',
   },
   {
     q: 'Comment synchroniser avec Google Agenda ou Apple Calendrier ?',

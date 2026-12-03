@@ -122,7 +122,7 @@ serve(async (req) => {
       if (targetsError) throw new Error('Compte visé illisible.');
       targetRoles.push(...(targets ?? []).map((t) => t.role));
     }
-    const targetRefusal = collaboratorRefusal(profile?.role, { targetRoles, newRole: body.role });
+    const targetRefusal = collaboratorRefusal(profile?.role, { action, targetRoles, newRole: body.role });
     if (targetRefusal) return refuse(targetRefusal);
 
     // --- LIST ---
