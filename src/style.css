@@ -746,6 +746,21 @@ tbody .row-label{border-top:1.5px solid var(--color-border);}
    Toast
    ============================================================ */
 #toast-container{position:fixed;bottom:22px;right:22px;z-index:99;display:flex;flex-direction:column;gap:8px;}
+/* Présence « application ouverte » — encart réservé à l'admin (src/lib/presence.js).
+   Ordinateur : pastille discrète en bas à gauche, sous les modales (z 60). */
+#presence-bar{
+  position:fixed;left:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;
+  max-width:min(560px, calc(100vw - 32px));
+  padding:5px 12px 5px 26px;border-radius:999px;
+  background:var(--color-surface);border:1px solid var(--color-border);box-shadow:var(--shadow-lg);
+  font-size:12px;font-weight:600;color:var(--color-text-muted);line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;
+}
+#presence-bar::before{
+  content:'';position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;
+  border-radius:50%;background:#22C55E;
+}
+#presence-bar.presence-unknown::before{background:#94A3B8;}
 .toast{
   background:var(--color-text);color:#fff;padding:11px 18px;border-radius:9px;
   font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);
@@ -1269,6 +1284,16 @@ body.no-dashboard [data-view="dashboard"]{display:none;}
   /* ── Padding-bottom de l'app pour ne pas être caché sous la tab bar ── */
   .app-main { padding-bottom:calc(56px + env(safe-area-inset-bottom) + 16px); }
 
+  /* ── Encart de présence (admin) : bande fixe juste au-dessus de la tab bar ── */
+  #presence-bar {
+    left:0; right:0; max-width:none;
+    bottom:calc(56px + env(safe-area-inset-bottom));
+    border-radius:0; border-width:1px 0 0; box-shadow:none;
+    padding:4px 12px 4px 26px; font-size:11.5px;
+  }
+  body.has-presence-bar .app-main { padding-bottom:calc(56px + 26px + env(safe-area-inset-bottom) + 16px); }
+  body.has-presence-bar #toast-container { bottom:calc(56px + 26px + env(safe-area-inset-bottom) + 12px); }
+
   /* ── T3 · Sidebar → bottom sheet ── */
   .day-sidebar {
     top:auto; right:0; left:0; bottom:0; width:100%; height:85vh;
@@ -1725,7 +1750,7 @@ body.forecast-theme .forecast-sticky-bar{background:var(--color-forecast);}
 
 @media print{
   .app-header,.sub-nav-row,.legend-wrap,.section-desc,.forecast-banner,
-  .cal-toolbar-actions,.cal-col-tools,#toast-container,.signature-panel{display:none!important;}
+  .cal-toolbar-actions,.cal-col-tools,#toast-container,#presence-bar,.signature-panel{display:none!important;}
   .cal-month-nav button{display:none!important;}
   body{background:#fff;}
   .app-main{padding:0 6mm;max-width:none;}

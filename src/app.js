@@ -19,6 +19,7 @@ import { escapeHTML, fmtISO, daysInMonth, isoWeekday, isSunday, holidayName, get
 import { getAuthSession, saveAuthSession, supabaseHeaders } from './auth.js';
 import { loadASVRoster, loadVetRosterCache, applyVetRosterRows, applyASVRosterRows } from './state.js';
 import { compareLegacyRoster } from './lib/asv-roster.js';
+import { canSeePresence, buildPresenceRequest, presenceSummary } from './lib/presence.js';
 import { showToast, showSavedToast, openConfirmModal, applyPersonColorVars } from './ui.js';
 import { pushChangesToSupabase, syncFromSupabase, fetchVetRoster, fetchASVRoster } from './api.js';
 import {
@@ -215,6 +216,9 @@ function clearAuthSession() {
 // ----------------------------------------------------------------
 async function authSignOut() {
   const s = getAuthSession();
+  // Départ immédiat de l'encart de présence, tant que le jeton est encore là.
+  await sendPresence(true);
+  removePresenceBar();
   if (s?.access_token) {
     await fetch(`${SUPABASE_AUTH_URL}logout`, {
       method: 'POST',
@@ -870,6 +874,7 @@ function initApp() {
   const startView = !canAccessDashboard() && restoredView === 'dashboard' ? 'vets' : restoredView;
   switchView(VIEW_RENDERERS[startView] ? startView : 'vets');
   refreshData();
+  presenceTick();
   document.getElementById('login-overlay').classList.add('hidden');
   // Ouvrir le modal de confirmation si l'utilisateur vient d'un lien de signature email
   if (store.pendingSignToken) {
@@ -980,8 +985,87 @@ function pullRemotePlanning({ discardLocal = false } = {}) {
 // sollicite le serveur que si l'onglet est visible.
 const REMOTE_POLL_MS = 25_000;
 setInterval(() => {
-  if (document.visibilityState === 'visible' && store.currentUser) pullRemotePlanning();
+  if (document.visibilityState === 'visible' && store.currentUser) {
+    pullRemotePlanning();
+    presenceTick();
+  }
 }, REMOTE_POLL_MS);
+
+// ----------------------------------------------------------------
+// Présence « application ouverte » (chantier présence/activation, lot 3).
+// Chaque application ouverte ET visible signale sa session au même rythme que
+// le rafraîchissement des données ; elle s'en retire dès qu'elle passe en
+// arrière-plan, se ferme ou se déconnecte. Seul l'admin (rôle réel) lit la
+// liste, dans un encart en pied de page. Logique pure : src/lib/presence.js.
+// ----------------------------------------------------------------
+function sendPresence(leaving = false) {
+  const req = buildPresenceRequest({
+    restUrl: SUPABASE_URL,
+    anonKey: SUPABASE_ANON_KEY,
+    accessToken: getAuthSession()?.access_token,
+    leaving,
+  });
+  if (!req) return Promise.resolve();
+  return fetch(req.url, req.init).catch(() => {});
+}
+
+async function fetchOnlineUsers() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}rpc/online_users`, {
+      method: 'POST',
+      headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+      body: '{}',
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function removePresenceBar() {
+  document.getElementById('presence-bar')?.remove();
+  document.body.classList.remove('has-presence-bar');
+}
+
+function renderPresenceBar(rows) {
+  let bar = document.getElementById('presence-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'presence-bar';
+    bar.setAttribute('role', 'status');
+    document.body.appendChild(bar);
+    document.body.classList.add('has-presence-bar');
+  }
+  const text = presenceSummary(rows, store.currentUser.id);
+  bar.textContent = text;
+  bar.title = text;
+  bar.classList.toggle('presence-unknown', rows === null);
+}
+
+async function presenceTick() {
+  if (!store.currentUser || document.visibilityState !== 'visible') return;
+  await sendPresence();
+  if (!canSeePresence(store.currentUser)) {
+    removePresenceBar();
+    return;
+  }
+  const rows = await fetchOnlineUsers();
+  // Déconnexion ou changement de compte pendant la requête : ne rien afficher.
+  if (!canSeePresence(store.currentUser)) {
+    removePresenceBar();
+    return;
+  }
+  renderPresenceBar(rows);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!store.currentUser) return;
+  if (document.visibilityState === 'hidden') sendPresence(true);
+  else presenceTick();
+});
+window.addEventListener('pagehide', () => {
+  if (store.currentUser) sendPresence(true);
+});
 
 // Le roster vétérinaire est partagé (table vet_roster) : on le rafraîchit à
 // chaque cycle de données pour qu'une embauche saisie sur un poste apparaisse
