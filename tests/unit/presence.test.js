@@ -6,6 +6,7 @@ import {
   presenceList,
   presenceLabel,
   presenceSummary,
+  presenceReliable,
 } from '../../src/lib/presence.js';
 
 const REST = 'https://exemple.supabase.co/rest/v1/';
@@ -93,12 +94,12 @@ describe('presenceLabel / presenceSummary', () => {
     const rows = [
       { user_id: 'b', display_name: 'Paul', sessions: 1 },
       { user_id: 'a', display_name: 'Marie', sessions: 2 },
+      { user_id: 'admin', display_name: 'Moi', sessions: 1 },
     ];
     expect(presenceSummary(rows, 'admin')).toBe('Application ouverte (2) : Marie (2 appareils), Paul');
   });
 
   it('personne d’autre que l’admin', () => {
-    expect(presenceSummary([], 'admin')).toBe("Personne d'autre n'a l'application ouverte");
     expect(presenceSummary([{ user_id: 'admin', display_name: 'Moi' }], 'admin')).toBe(
       "Personne d'autre n'a l'application ouverte"
     );
@@ -106,5 +107,19 @@ describe('presenceLabel / presenceSummary', () => {
 
   it('un échec de lecture n’est jamais affiché comme « personne »', () => {
     expect(presenceSummary(null, 'admin')).toBe('Application ouverte : information indisponible');
+  });
+
+  it('signal de l’admin absent de la liste (claim session_id manquant, réseau) : jamais « personne »', () => {
+    expect(presenceSummary([], 'admin')).toBe('Application ouverte : information indisponible');
+    expect(presenceSummary([{ user_id: 'b', display_name: 'Paul' }], 'admin')).toBe(
+      'Application ouverte : information indisponible'
+    );
+  });
+
+  it('presenceReliable exige la ligne de l’admin', () => {
+    expect(presenceReliable([{ user_id: 'admin' }], 'admin')).toBe(true);
+    expect(presenceReliable([], 'admin')).toBe(false);
+    expect(presenceReliable(null, 'admin')).toBe(false);
+    expect(presenceReliable({ error: 'x' }, 'admin')).toBe(false);
   });
 });

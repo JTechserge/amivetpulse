@@ -62,12 +62,22 @@ export function presenceLabel(person) {
 }
 
 /**
+ * La lecture est-elle digne de foi ? L'admin envoie son propre signal juste
+ * avant de lire la liste : s'il n'y figure pas, le signal ne fonctionne pas
+ * (réseau, ou claim `session_id` absent du JWT — touch_presence() ignore alors
+ * l'appel sans erreur) et la liste des autres ne l'est pas davantage.
+ */
+export function presenceReliable(rows, selfId) {
+  return Array.isArray(rows) && rows.some((r) => r && r.user_id === selfId);
+}
+
+/**
  * Texte de l'encart. Texte brut (affiché par textContent, jamais innerHTML).
- * rows === null : la lecture a échoué — on le dit plutôt que d'afficher
- * « personne », qui serait faux.
+ * Lecture en échec, ou signal de l'admin absent : on le dit plutôt que
+ * d'afficher « personne », qui serait faux.
  */
 export function presenceSummary(rows, selfId) {
-  if (rows === null) return 'Application ouverte : information indisponible';
+  if (!presenceReliable(rows, selfId)) return 'Application ouverte : information indisponible';
   const people = presenceList(rows, selfId);
   if (!people.length) return "Personne d'autre n'a l'application ouverte";
   return `Application ouverte (${people.length}) : ${people.map(presenceLabel).join(', ')}`;

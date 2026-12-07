@@ -19,7 +19,7 @@ import { escapeHTML, fmtISO, daysInMonth, isoWeekday, isSunday, holidayName, get
 import { getAuthSession, saveAuthSession, supabaseHeaders } from './auth.js';
 import { loadASVRoster, loadVetRosterCache, applyVetRosterRows, applyASVRosterRows } from './state.js';
 import { compareLegacyRoster } from './lib/asv-roster.js';
-import { canSeePresence, buildPresenceRequest, presenceSummary } from './lib/presence.js';
+import { canSeePresence, buildPresenceRequest, presenceSummary, presenceReliable } from './lib/presence.js';
 import { showToast, showSavedToast, openConfirmModal, applyPersonColorVars } from './ui.js';
 import { pushChangesToSupabase, syncFromSupabase, fetchVetRoster, fetchASVRoster } from './api.js';
 import {
@@ -1039,7 +1039,7 @@ function renderPresenceBar(rows) {
   const text = presenceSummary(rows, store.currentUser.id);
   bar.textContent = text;
   bar.title = text;
-  bar.classList.toggle('presence-unknown', rows === null);
+  bar.classList.toggle('presence-unknown', !presenceReliable(rows, store.currentUser.id));
 }
 
 async function presenceTick() {
