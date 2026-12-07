@@ -364,6 +364,31 @@ Inscrire ce traitement au registre (RAT) : `docs/EXPLOITATION.md`, section RGPD.
 
 ---
 
+## Liens d'accès valables 7 jours (chantier du 07/12/2026)
+
+Supabase plafonne ses liens à 24 h pour limiter la force brute. Pour tenir
+7 jours, l'email porte notre propre lien, et le lien Supabase n'est fabriqué
+qu'à son ouverture.
+
+- **Jeton** : 32 octets aléatoires (256 bits). Seule son empreinte SHA-256 est
+  stockée (`access_links.token_hash`, contrainte `^[0-9a-f]{64}$`).
+- **Usage unique**, expiration à l'envoi + 7 jours, annulation par tout
+  nouvel envoi à la même personne. Consommation par une seule requête
+  conditionnelle (`redeem-access-link`) : deux ouvertures simultanées ne
+  passent pas toutes les deux.
+- **`access_links`** : RLS activée, aucune politique, droits retirés à `anon` et
+  `authenticated`. Seules `manage-users` et `redeem-access-link` (service_role)
+  y touchent. Supprimée avec le compte (`on delete cascade`), hors sauvegarde.
+- **`redeem-access-link` est appelable sans compte.** Elle n'apprend à
+  l'appelant que le statut d'un jeton qu'il détient déjà ; débit limité à
+  30 appels par heure et par IP (`check_rate_limit`).
+- **Pas de redirection ouverte** : l'application ne suit que l'endpoint
+  `/auth/v1/verify` du projet (`isSafeActionLink`, `src/lib/access-link.js`).
+- **Risque accepté** : pendant 7 jours, quiconque obtient l'email peut ouvrir
+  le compte une fois — comme avant pendant 24 h. Un renvoi annule le lien.
+
+---
+
 ## Limites connues (points acceptés)
 
 | Limite | Raison | Mitigation |

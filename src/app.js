@@ -12,6 +12,7 @@ import {
   SUPABASE_URL,
   SUPABASE_AUTH_URL,
   SUPABASE_ANON_KEY,
+  SUPABASE_FUNCTIONS_URL,
   getCurrentYear,
   personOf,
 } from './config.js';
@@ -19,6 +20,7 @@ import { escapeHTML, fmtISO, daysInMonth, isoWeekday, isSunday, holidayName, get
 import { getAuthSession, saveAuthSession, supabaseHeaders } from './auth.js';
 import { loadASVRoster, loadVetRosterCache, applyVetRosterRows, applyASVRosterRows } from './state.js';
 import { compareLegacyRoster } from './lib/asv-roster.js';
+import { ACCESS_LINK_PARAM, accessLinkMessage, redeemAccessLink } from './lib/access-link.js';
 import { canSeePresence, buildPresenceRequest, presenceSummary, presenceReliable } from './lib/presence.js';
 import { showToast, showSavedToast, openConfirmModal, applyPersonColorVars } from './ui.js';
 import { pushChangesToSupabase, syncFromSupabase, fetchVetRoster, fetchASVRoster } from './api.js';
@@ -903,6 +905,28 @@ async function init() {
   const accessToken = hash.get('access_token') || query.get('access_token');
   if ((type === 'recovery' || type === 'invite') && accessToken) {
     renderSetPasswordScreen(accessToken, type === 'invite');
+    return;
+  }
+
+  // Lien d'accès de 7 jours reçu par email (?acces=<jeton>) : le serveur le
+  // consomme et rend un lien Supabase frais, qui revient ici avec le jeton de
+  // session dans le hash (branche ci-dessus). Le paramètre est retiré de l'URL
+  // tout de suite : un rechargement ne doit pas rejouer un lien à usage unique.
+  const accessLinkToken = query.get(ACCESS_LINK_PARAM);
+  if (accessLinkToken) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete(ACCESS_LINK_PARAM);
+    history.replaceState({}, '', cleanUrl.toString());
+    const opened = await redeemAccessLink(accessLinkToken, {
+      functionsUrl: SUPABASE_FUNCTIONS_URL,
+      authUrl: SUPABASE_AUTH_URL,
+      anonKey: SUPABASE_ANON_KEY,
+    });
+    if (opened.ok) {
+      window.location.replace(opened.actionLink);
+      return;
+    }
+    renderLoginScreen(accessLinkMessage(opened.reason));
     return;
   }
 

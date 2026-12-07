@@ -12,6 +12,15 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 
 ## Dette restante
 
+### Constatée par le chantier « liens d'accès 7 jours » (2026-12-07)
+
+#### Le parcours complet d'un lien de 7 jours n'est vérifié que par un essai manuel
+
+- **Quoi** : `redeem-access-link` et `issueAccessLink` (`manage-users`) ne sont testés que par leur logique pure (`_shared/access-link.ts`) et des contrats sur leur texte ; aucun test n'exécute la consommation réelle, le repli invite → recovery ni la redirection.
+- **Où** : `supabase/functions/redeem-access-link/index.ts`, `supabase/functions/manage-users/index.ts`, `init()` de `src/app.js`.
+- **Conséquence** : une régression (par exemple sur le repli recovery) ne se verrait qu'au premier collaborateur bloqué devant son lien.
+- **Coût de la laisser** : faible tant que l'essai manuel de `docs/EXPLOITATION.md` est rejoué après chaque redéploiement de ces fonctions. Même cause que les autres : ni compte de test Supabase, ni Deno sur le poste.
+
 ### Constatée par le chantier « présence et activation des comptes » (2026-12-07)
 
 #### L'encart de présence n'est vérifié par aucun test dans un navigateur
