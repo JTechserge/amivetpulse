@@ -112,3 +112,30 @@ describe('migration access_links', () => {
     expect(SQL).toMatch(/kind in \('invite', 'recovery'\)/);
   });
 });
+
+describe('Edge Functions — contrat', () => {
+  const MANAGE = readFileSync('supabase/functions/manage-users/index.ts', 'utf8');
+  const REDEEM = readFileSync('supabase/functions/redeem-access-link/index.ts', 'utf8');
+
+  it('manage-users n’envoie plus jamais un lien Supabase (24 h) par email', () => {
+    expect(MANAGE).not.toMatch(/properties\.action_link/);
+    // Invitation et renvoi passent tous deux par le lien de 7 jours.
+    expect(MANAGE.match(/accessLink: await issueAccessLink\(/g)).toHaveLength(2);
+  });
+
+  it('un renvoi annule le lien inutilisé précédent avant d’en créer un', () => {
+    const fn = MANAGE.slice(MANAGE.indexOf('async function issueAccessLink'));
+    expect(fn.indexOf("update({ revoked_at:")).toBeGreaterThan(-1);
+    expect(fn.indexOf("update({ revoked_at:")).toBeLessThan(fn.indexOf('.insert({'));
+  });
+
+  it('redeem consomme en une seule requête conditionnelle (usage unique, non remplacé, non expiré)', () => {
+    expect(REDEEM).toMatch(
+      /\.update\(\{ used_at: nowIso \}\)\s*\.eq\('token_hash', hash\)\s*\.is\('used_at', null\)\s*\.is\('revoked_at', null\)\s*\.gt\('expires_at', nowIso\)/
+    );
+  });
+
+  it('redeem rend le lien si le lien Supabase n’a pas pu être fabriqué', () => {
+    expect(REDEEM).toMatch(/update\(\{ used_at: null \}\)\.eq\('token_hash', hash\)/);
+  });
+});

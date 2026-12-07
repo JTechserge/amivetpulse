@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { APP_URL } from '../_shared/email-template.ts';
 import { buildAccessEmail } from '../_shared/access-email.ts';
 import { collaboratorRefusal } from '../_shared/collaborator-access.ts';
+import { accessLinkExpiry, accessLinkUrl, newAccessToken, type AccessLinkKind } from '../_shared/access-link.ts';
 
 const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!;
 
@@ -32,6 +33,33 @@ async function sendBrevoEmail(
     const errBody = await emailRes.text();
     throw new Error(`Email non envoyé (Brevo HTTP ${emailRes.status}: ${errBody})`);
   }
+}
+
+// Lien d'accès de 7 jours mis dans l'email (migration 20261207000003) : valable
+// à compter de maintenant, à usage unique. Le lien encore inutilisé de la même
+// personne est annulé d'abord — seul le dernier email envoyé fonctionne. Le
+// lien Supabase (24 h au plus) n'est fabriqué qu'à l'ouverture, par
+// redeem-access-link.
+// deno-lint-ignore no-explicit-any
+async function issueAccessLink(adminClient: any, userId: string, kind: AccessLinkKind): Promise<string> {
+  const { token, hash } = await newAccessToken();
+  const now = new Date();
+  const { error: revokeError } = await adminClient
+    .from('access_links')
+    .update({ revoked_at: now.toISOString() })
+    .eq('user_id', userId)
+    .is('used_at', null)
+    .is('revoked_at', null);
+  if (revokeError) throw new Error(`Lien d'accès : ${revokeError.message}`);
+  const { error: insertError } = await adminClient.from('access_links').insert({
+    user_id: userId,
+    token_hash: hash,
+    kind,
+    created_at: now.toISOString(),
+    expires_at: accessLinkExpiry(now).toISOString(),
+  });
+  if (insertError) throw new Error(`Lien d'accès : ${insertError.message}`);
+  return accessLinkUrl(APP_URL, token);
 }
 
 // ── Suppression définitive : ce que l'action `purge` détruit ────────────────
@@ -185,10 +213,9 @@ serve(async (req) => {
         });
       }
 
-      // generateLink crée le compte et rend le lien d'invitation SANS envoyer de
-      // mail : l'email part ensuite par Brevo, avec le guide utilisateur du rôle.
-      // (inviteUserByEmail envoyait le modèle générique de Supabase, qui ne peut
-      // pas embarquer de contenu propre au rôle.)
+      // generateLink crée le compte SANS envoyer de mail : l'email part ensuite
+      // par Brevo, avec le guide utilisateur du rôle. Son lien (24 h au plus)
+      // n'est pas envoyé : l'email porte notre lien de 7 jours (issueAccessLink).
       const { data: linkData, error: inviteError } = await adminClient.auth.admin.generateLink({
         type: 'invite',
         email,
@@ -216,7 +243,7 @@ serve(async (req) => {
       try {
         const mail = buildAccessEmail({
           displayName: display_name,
-          accessLink: linkData.properties.action_link,
+          accessLink: await issueAccessLink(adminClient, userId, 'invite'),
           isInvite: true,
           role,
         });
@@ -295,27 +322,14 @@ serve(async (req) => {
       const displayName = targetProfile?.display_name || targetUserData.user.email || 'Collaborateur';
       const targetEmail = targetUserData.user.email!;
 
-      let linkType: 'invite' | 'recovery' = emailType === 'invite' ? 'invite' : 'recovery';
-      let { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
-        type: linkType,
-        email: targetEmail,
-        options: { redirectTo: APP_URL },
-      });
-      // Un lien d'invitation échoue si le compte a déjà été activé → fallback recovery
-      if (linkError && linkType === 'invite') {
-        linkType = 'recovery';
-        ({ data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
-          type: 'recovery',
-          email: targetEmail,
-          options: { redirectTo: APP_URL },
-        }));
-      }
-      if (linkError) throw new Error(linkError.message);
-
+      // Lien de 7 jours ; le lien Supabase est fabriqué à l'ouverture, avec
+      // repli invite → recovery si le compte a déjà été activé
+      // (redeem-access-link).
+      const linkKind: AccessLinkKind = emailType === 'invite' ? 'invite' : 'recovery';
       const mail = buildAccessEmail({
         displayName,
-        accessLink: linkData.properties.action_link,
-        // Le fallback recovery ne change pas l'intention : une invitation
+        accessLink: await issueAccessLink(adminClient, user_id, linkKind),
+        // Le repli recovery ne change pas l'intention : une invitation
         // renvoyée à quelqu'un qui ne s'est jamais connecté reste un accueil, et
         // garde le guide. Le lien recovery mène au même écran de mot de passe.
         isInvite: emailType === 'invite',
