@@ -4,6 +4,7 @@
 // (_shared/user-guide.js) : les deux ne peuvent pas diverger.
 //
 // Module pur (aucune API Deno) : tests/unit/access-email.test.js l'importe.
+import { ACCESS_LINK_TTL_DAYS } from './access-link.ts';
 import { wrapEmailHtml, buttonHtml, COLORS } from './email-template.ts';
 import { renderGuideEmailHtml, renderGuideText, escapeGuideText } from './user-guide.js';
 
@@ -12,6 +13,10 @@ export interface AccessEmail {
   html: string;
   text: string;
 }
+
+// Lien d'accès : durée comptée à partir de l'envoi, usage unique
+// (_shared/access-link.ts, chantier du 07/12/2026).
+const VALIDITY = `Ce lien est valable ${ACCESS_LINK_TTL_DAYS} jours à compter de l'envoi de cet email et ne sert qu'une fois. Passé ce délai, demandez un nouvel envoi à la clinique.`;
 
 export function buildAccessEmail(opts: {
   displayName: string;
@@ -46,7 +51,7 @@ export function buildAccessEmail(opts: {
         </p>
         ${buttonHtml(accessLink, btnLabel)}
         <p style="font-size:12.5px;color:${COLORS.textMuted};margin:0 0 8px;">
-          Ce lien est à usage unique. Si le bouton ne fonctionne pas, copiez ce lien :
+          ${VALIDITY} Si le bouton ne fonctionne pas, copiez ce lien :
         </p>
         <p style="font-size:12px;color:${COLORS.primary};word-break:break-all;margin:0 0 20px;">${accessLink}</p>
         ${guideIntro}
@@ -62,8 +67,9 @@ export function buildAccessEmail(opts: {
     '',
     bodyText,
     '',
-    `${isInvite ? "Lien d'invitation" : 'Lien de réinitialisation'} (à usage unique) :`,
+    `${isInvite ? "Lien d'invitation" : 'Lien de réinitialisation'} :`,
     accessLink,
+    VALIDITY,
     '',
     ...(withGuide ? [renderGuideText(role), ''] : []),
     '— Amivet PULSE',

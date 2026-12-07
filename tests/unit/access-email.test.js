@@ -63,6 +63,16 @@ describe('contenu par rôle', () => {
 });
 
 describe("email d'invitation", () => {
+  it('annonce la validité de 7 jours et l’usage unique, invitation comme réinitialisation', () => {
+    for (const isInvite of [true, false]) {
+      const mail = buildAccessEmail({ displayName: 'Léa', accessLink: LINK, isInvite, role: 'asv' });
+      for (const part of [mail.html, mail.text]) {
+        expect(part).toContain("valable 7 jours à compter de l'envoi de cet email");
+        expect(part).toContain("ne sert qu'une fois");
+      }
+    }
+  });
+
   it('embarque le guide du rôle invité, en HTML et en texte', () => {
     const asv = buildAccessEmail({ displayName: 'Léa', accessLink: LINK, isInvite: true, role: 'asv' });
     expect(asv.html).toContain('📘 Guide utilisateur');
