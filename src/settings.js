@@ -46,6 +46,7 @@ import {
   timeFractionRejectReason,
 } from './lib/time-fraction.js';
 import { collaboratorRefusal } from './lib/collaborator-access.js';
+import { activationState, activationTooltip, ACTIVATION_STATES } from './lib/account-activation.js';
 import { FEATURE_ESIGNATURE, isFeatureEnabled, toggleFeature } from './lib/features.js';
 import { openNotificationSettingsModal } from './pwa.js';
 import { openFeedbackModal } from './feedback.js';
@@ -608,10 +609,17 @@ function openManageUsersModal() {
           const swatch = cp
             ? `<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${cp.color};margin-right:6px;vertical-align:middle;flex-shrink:0;"></span>`
             : '';
+          // activation_known absent : manage-users ou la migration 20261207000001
+          // pas encore déployées — ne rien affirmer.
+          const activation = u.activation_known ? ACTIVATION_STATES[activationState(u)] : null;
+          const activationCell = activation
+            ? `<span title="${escapeHTML(activationTooltip(u))}">${activation.icon} ${escapeHTML(activation.label)}</span>`
+            : '<span class="text-muted" title="État d’activation indisponible">—</span>';
           return `<tr>
         <td style="font-weight:600;white-space:nowrap;">${swatch}${escapeHTML(u.display_name || '—')}</td>
         <td style="font-size:12px;color:var(--color-text-muted);">${roleLabels[u.role] || u.role || '—'}</td>
         <td style="font-size:12px;color:var(--color-text-muted);">${escapeHTML(u.email || '—')}</td>
+        <td style="font-size:12px;white-space:nowrap;">${activationCell}</td>
         <td style="font-size:12px;text-align:center;">${u.can_edit_vet_calendar ? '✅' : '—'}</td>
         <td style="font-size:12px;text-align:center;">${u.can_edit_all_asv ? '✅' : '—'}</td>
         <td style="white-space:nowrap;">
@@ -633,6 +641,7 @@ function openManageUsersModal() {
         <td style="font-weight:600;color:var(--color-text-muted);">${escapeHTML(p.short)}</td>
         <td style="font-size:12px;color:var(--color-text-muted);">${p.roleLabel}</td>
         <td style="font-size:12px;color:var(--color-text-muted);font-style:italic;">Sans compte</td>
+        <td style="font-size:12px;color:var(--color-text-muted);">—</td>
         <td style="font-size:12px;text-align:center;">—</td>
         <td style="font-size:12px;text-align:center;">—</td>
         <td style="white-space:nowrap;">
@@ -652,11 +661,12 @@ function openManageUsersModal() {
             <th style="text-align:left;">Nom</th>
             <th style="text-align:left;">Rôle</th>
             <th style="text-align:left;">Email</th>
+            <th style="text-align:left;" title="Mot de passe choisi et connexion avec ce mot de passe">Accès</th>
             <th title="Peut modifier le calendrier vétérinaires">Modif. vétos</th>
             <th title="Peut modifier toutes les lignes ASV">Modif. ASV</th>
             <th></th>
           </tr></thead>
-          <tbody>${rows + localASVRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:16px;">Aucun collaborateur.</td></tr>'}</tbody>
+          <tbody>${rows + localASVRows || '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:16px;">Aucun collaborateur.</td></tr>'}</tbody>
         </table>
       </div>
       <div style="border-top:1px solid var(--color-border);padding-top:14px;">

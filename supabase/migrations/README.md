@@ -27,6 +27,7 @@ Ces fichiers SQL sont à appliquer **manuellement** dans l'ordre croissant via
 | … | *(les migrations 2026 n'ont jamais été reportées dans ce tableau)* |
 | `20260816000001_feedback.sql` | Table `feedback` (signalements utilisateurs) + RLS par auteur |
 | `20260816000002_feedback_invariants_purge.sql` | Invariants `feedback` dans `verify_security_invariants()` + `purge_old_feedback()` (rétention 15 j) |
+| `20261207000001_account_activation.sql` | `user_profiles.first_password_login_at` + `record_password_login()` (amr du JWT) + `account_auth_status()` (service_role, booléen `has_password`) |
 
 ## Avertissement RLS
 

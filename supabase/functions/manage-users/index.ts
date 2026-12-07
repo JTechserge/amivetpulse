@@ -127,18 +127,34 @@ serve(async (req) => {
 
     // --- LIST ---
     if (action === 'list') {
-      const [{ data: profiles }, { data: authData }] = await Promise.all([
+      const [{ data: profiles }, { data: authData }, { data: authStatus, error: authStatusError }] = await Promise.all([
         adminClient
           .from('user_profiles')
-          .select('id,role,person_id,display_name,can_edit_vet_calendar,can_edit_all_asv,can_edit_asv_calendar'),
+          .select(
+            'id,role,person_id,display_name,can_edit_vet_calendar,can_edit_all_asv,can_edit_asv_calendar,first_password_login_at'
+          ),
         adminClient.auth.admin.listUsers({ perPage: 1000 }),
+        // Migration 20261207000001 : booléen has_password, jamais le hash.
+        adminClient.rpc('account_auth_status'),
       ]);
+      // Sans l'état d'activation, la liste reste utilisable : les marques
+      // d'activation s'affichent alors « inconnu » côté front.
+      if (authStatusError) console.error('account_auth_status:', authStatusError.message);
 
       const emailByUserId = new Map((authData?.users || []).map((u) => [u.id, u.email]));
-      const result = (profiles || []).map((p) => ({
-        ...p,
-        email: emailByUserId.get(p.id) || null,
-      }));
+      const statusByUserId = new Map(((authStatus as { user_id: string }[] | null) || []).map((s) => [s.user_id, s]));
+      const result = (profiles || []).map((p) => {
+        const s = statusByUserId.get(p.id) as
+          { has_password: boolean; invited_at: string | null; last_sign_in_at: string | null } | undefined;
+        return {
+          ...p,
+          email: emailByUserId.get(p.id) || null,
+          activation_known: Boolean(s),
+          has_password: s?.has_password ?? null,
+          invited_at: s?.invited_at ?? null,
+          last_sign_in_at: s?.last_sign_in_at ?? null,
+        };
+      });
 
       return new Response(JSON.stringify({ ok: true, users: result }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -1,5 +1,5 @@
 import { escapeHTML } from './utils.js';
-import { authSignIn, authUpdatePassword, authSendPasswordReset } from './auth.js';
+import { authSignIn, authUpdatePassword, authSendPasswordReset, authRecordPasswordLogin } from './auth.js';
 
 let _loadCurrentUser, _initApp;
 export function setupLogin({ loadCurrentUser, initApp }) {
@@ -33,7 +33,9 @@ export function renderLoginScreen(errorMsg = '') {
     btn.disabled = true;
     btn.textContent = 'Connexion…';
     try {
-      await authSignIn(email, pwd);
+      const session = await authSignIn(email, pwd);
+      // Activation du compte : sans attendre, et sans jamais bloquer l'entrée.
+      void authRecordPasswordLogin(session?.access_token);
       const user = await _loadCurrentUser();
       if (!user) throw new Error('Profil introuvable — contactez un administrateur.');
       _initApp();
