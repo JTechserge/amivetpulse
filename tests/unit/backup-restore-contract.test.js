@@ -88,6 +88,8 @@ function purgedTables() {
 const EXEMPTIONS = {
   rate_limit_log:
     'journal éphémère de limitation de débit : il ne décrit aucun état métier et se reconstitue seul. Le restaurer réinstallerait des compteurs périmés (décision du 16/08/2026).',
+  user_presence:
+    'présence « application ouverte » : dernier signal de chaque session, périmé en 60 s et effacé après un jour. Aucun état métier ; la restaurer afficherait des sessions mortes (décision du 07/12/2026).',
 };
 
 const MIGRATION_TABLES = migrationTables(MIGRATIONS_DIR);
