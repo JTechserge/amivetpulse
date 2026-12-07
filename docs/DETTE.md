@@ -74,16 +74,6 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 - **Conséquence** : le guide (source unique `supabase/functions/_shared/user-guide.js`, corrigé le 01/10/2026) et l'écran se contredisent ; l'utilisateur lit l'écran en premier.
 - **Coût de la laisser** : confusion à chaque nouvel arrivant ; correction de quelques lignes, à faire par rôle.
 
-#### « Gestion des collaborateurs » s'affiche aux associés mais leur est refusé
-
-> Corrigée dans le code le 03/12/2026 (associés autorisés, sauf comptes Admin) ; `manage-users` à redéployer.
-> Le redéploiement est l'étape 3 de la mise en ligne du chantier « présence et activation des comptes » (`docs/EXPLOITATION.md`) : à clore à ce moment-là, pas avant.
-
-- **Quoi** : l'entrée ⚙️ → 👥 Gestion des collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
-- **Où** : menu construit par `buildSettingsMenuHtml` (`src/settings.js`) sur `canAccessSettings` ; garde serveur dans `supabase/functions/manage-users/index.ts`.
-- **Conséquence** : un associé croit pouvoir inviter quelqu'un et tombe sur une erreur. Le guide indique désormais « (admin) ».
-- **Coût de la laisser** : faible ; masquer l'entrée hors admin, ou décider que les associés peuvent inviter (décision de Jérémie, touche la sécurité).
-
 ### Constatée par le chantier « surfaces anon » (2026-09-05)
 
 **~~`send-leave-recap` est déclarée déployée mais n'a pas de source dans le dépôt.~~
@@ -277,6 +267,20 @@ possible hors de la fiche, par le SQL Editor sur `asv_roster`, sous les
 contraintes de la base (`time_fraction ∈ ]0, 1]`). Procédure :
 `docs/EXPLOITATION.md`, § Effectif ASV partagé. Le fond de la dette, une
 saisie en heures et minutes dans la fiche, reste ouvert.
+
+## Clos par le chantier « présence et activation des comptes » (2026-12-07)
+
+### « Gestion des collaborateurs » s'affiche aux associés mais leur est refusé
+
+> Corrigée dans le code le 03/12/2026 (associés autorisés, sauf comptes Admin) ; `manage-users` à redéployer.
+> Le redéploiement est l'étape 3 de la mise en ligne du chantier « présence et activation des comptes » (`docs/EXPLOITATION.md`) : à clore à ce moment-là, pas avant.
+
+- **Quoi** : l'entrée ⚙️ → 👥 Gestion des collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
+- **Où** : menu construit par `buildSettingsMenuHtml` (`src/settings.js`) sur `canAccessSettings` ; garde serveur dans `supabase/functions/manage-users/index.ts`.
+- **Conséquence** : un associé croit pouvoir inviter quelqu'un et tombe sur une erreur. Le guide indique désormais « (admin) ».
+- **Coût de la laisser** : faible ; masquer l'entrée hors admin, ou décider que les associés peuvent inviter (décision de Jérémie, touche la sécurité).
+
+> Close le 07/12/2026 : `manage-users` redéployée avec la mise en ligne du chantier « présence et activation des comptes ».
 
 ## Clos par le chantier « effectif ASV et couleurs partagés entre postes » (2026-11-25)
 

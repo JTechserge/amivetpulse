@@ -289,7 +289,7 @@ test de contrat prouve l'intention du code, pas le comportement de la base.
 
 ---
 
-## Présence « application ouverte » et activation des comptes (chantier du 07/12/2026) — ⏳ NON DÉPLOYÉ
+## Présence « application ouverte » et activation des comptes (chantier du 07/12/2026) — ✅ DÉPLOYÉ le 07/12/2026 (v35)
 
 Migrations `20261207000001_account_activation.sql` et
 `20261207000002_user_presence.sql`, `manage-users` (action `list`), front
