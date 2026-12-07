@@ -1,10 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  ACCESS_LINK_PARAM,
-  accessLinkMessage,
-  isSafeActionLink,
-  redeemAccessLink,
-} from '../../src/lib/access-link.js';
+import { ACCESS_LINK_PARAM, accessLinkMessage, isSafeActionLink, redeemAccessLink } from '../../src/lib/access-link.js';
 import { ACCESS_LINK_PARAM as EDGE_PARAM } from '../../supabase/functions/_shared/access-link.ts';
 
 const AUTH = 'https://ubowqtowyqmpraoxbaoo.supabase.co/auth/v1/';

@@ -9,8 +9,7 @@
 export const ACCESS_LINK_PARAM = 'acces';
 
 const MESSAGES = {
-  expired:
-    'Ce lien a expiré : il était valable 7 jours. Demandez à l’administrateur de vous renvoyer votre accès.',
+  expired: 'Ce lien a expiré : il était valable 7 jours. Demandez à l’administrateur de vous renvoyer votre accès.',
   replaced:
     'Ce lien a été remplacé par un envoi plus récent. Utilisez le dernier email reçu, ou demandez un nouvel envoi.',
   used: 'Ce lien a déjà servi. Si vous avez choisi votre mot de passe, connectez-vous ci-dessous ; sinon, demandez un nouvel envoi.',

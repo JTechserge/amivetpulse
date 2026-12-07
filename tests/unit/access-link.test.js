@@ -125,8 +125,8 @@ describe('Edge Functions — contrat', () => {
 
   it('un renvoi annule le lien inutilisé précédent avant d’en créer un', () => {
     const fn = MANAGE.slice(MANAGE.indexOf('async function issueAccessLink'));
-    expect(fn.indexOf("update({ revoked_at:")).toBeGreaterThan(-1);
-    expect(fn.indexOf("update({ revoked_at:")).toBeLessThan(fn.indexOf('.insert({'));
+    expect(fn.indexOf('update({ revoked_at:')).toBeGreaterThan(-1);
+    expect(fn.indexOf('update({ revoked_at:')).toBeLessThan(fn.indexOf('.insert({'));
   });
 
   it('redeem consomme en une seule requête conditionnelle (usage unique, non remplacé, non expiré)', () => {
