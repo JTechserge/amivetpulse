@@ -12,6 +12,22 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 
 ## Dette restante
 
+### Constatée par le chantier « présence et activation des comptes » (2026-12-07)
+
+#### L'encart de présence n'est vérifié par aucun test dans un navigateur
+
+- **Quoi** : l'affichage de l'encart (création, mise à jour, retrait à la déconnexion, position au-dessus des onglets sur téléphone) n'est testé ni en Playwright ni ailleurs ; seule la logique de `src/lib/presence.js` l'est.
+- **Où** : `presenceTick`, `renderPresenceBar`, `removePresenceBar` dans `src/app.js` ; `#presence-bar` dans `src/style.css`.
+- **Conséquence** : une régression d'affichage (encart qui reste après déconnexion, qui masque un onglet) ne serait vue qu'à l'usage, par l'admin seul.
+- **Coût de la laisser** : faible — l'admin est le seul à le voir et le signale immédiatement. Le lever demande un compte de test Supabase, qui n'existe pas (`CLAUDE.md`) : même cause que « La purge n'a pas de preuve d'effet ».
+
+#### Un signal parti juste avant un départ peut ressusciter la session une minute
+
+- **Quoi** : si un signal ordinaire est encore en route quand l'application passe en arrière-plan, il peut arriver au serveur après le départ et réinsérer la ligne.
+- **Où** : ordre d'arrivée de deux appels `touch_presence()` (cycle de 25 s et `visibilitychange`, `src/app.js`) ; la table n'a pas de numéro de séquence.
+- **Conséquence** : la personne reste affichée dans l'encart jusqu'à 60 s après être partie.
+- **Coût de la laisser** : nul en pratique (même délai qu'une coupure réseau, déjà assumé). La corriger demanderait un compteur par session côté client et serveur, disproportionné.
+
 ### Constatée par le chantier « bascule d'année » (2026-11-24)
 
 #### Sur un mois verrouillé, seules certaines saisies ASV sont bloquées à l'écran
@@ -61,6 +77,7 @@ une dette : c'est un défaut bloquant, signalé comme tel.
 #### « Gestion des collaborateurs » s'affiche aux associés mais leur est refusé
 
 > Corrigée dans le code le 03/12/2026 (associés autorisés, sauf comptes Admin) ; `manage-users` à redéployer.
+> Le redéploiement est l'étape 3 de la mise en ligne du chantier « présence et activation des comptes » (`docs/EXPLOITATION.md`) : à clore à ce moment-là, pas avant.
 
 - **Quoi** : l'entrée ⚙️ → 👥 Gestion des collaborateurs est visible d'un vétérinaire associé, mais `manage-users` répond 403 « Accès réservé à l'administrateur » ; la liste ne se charge pas.
 - **Où** : menu construit par `buildSettingsMenuHtml` (`src/settings.js`) sur `canAccessSettings` ; garde serveur dans `supabase/functions/manage-users/index.ts`.

@@ -289,6 +289,81 @@ test de contrat prouve l'intention du code, pas le comportement de la base.
 
 ---
 
+## Présence « application ouverte » et activation des comptes (chantier du 07/12/2026) — ⏳ NON DÉPLOYÉ
+
+Migrations `20261207000001_account_activation.sql` et
+`20261207000002_user_presence.sql`, `manage-users` (action `list`), front
+`src/lib/account-activation.js` et `src/lib/presence.js`. Procédure de mise en
+ligne : `docs/EXPLOITATION.md`. Aucun enjeu de paie.
+
+### Finalité
+
+Deux questions d'administration, et seulement elles :
+
+1. **Un collaborateur invité a-t-il pu entrer ?** Colonne « Accès » de 👥
+   Gestion des collaborateurs : invitation non ouverte, lien ouvert sans mot de
+   passe, mot de passe choisi, connecté avec son mot de passe.
+2. **Qui a l'application ouverte en ce moment ?** Encart en pied de page, pour
+   savoir si une modification de planning sera vue tout de suite ou s'il faut
+   prévenir la personne autrement.
+
+**Ce n'est pas un outil de contrôle du temps de travail.** La présence
+n'enregistre que la dernière heure de signal de chaque session ouverte, sans
+historique : impossible d'en tirer une heure d'arrivée, une durée de
+connexion ou un relevé. Ne pas la faire évoluer dans ce sens sans informer à
+nouveau l'équipe au préalable.
+
+### Données
+
+| Donnée | Où | Durée |
+|---|---|---|
+| Première connexion par mot de passe (date) | `user_profiles.first_password_login_at` | Vie du compte, effacée avec le profil par la purge (💣) |
+| Mot de passe choisi (oui / non) | calculé par `account_auth_status()` pour `manage-users` — **booléen, jamais le hash** | Non stockée |
+| Dernier signal d'une session ouverte et visible | `user_presence (user_id, session_id, last_seen_at)` | Retirée au départ ; toute ligne de plus d'un jour effacée à chaque signal |
+
+La « connexion par mot de passe » est lue côté serveur dans le claim `amr` du
+JWT (`record_password_login()`), jamais déclarée par le client ; une session
+ouverte par lien d'invitation ou de réinitialisation (`amr` = `otp`) ne compte
+pas. L'enregistrement ne bloque jamais la connexion. Le suivi commence le
+07/12/2026 : la migration ne rattrape que les sessions encore ouvertes ce
+jour-là (`auth.mfa_amr_claims`), le reste s'affiche « ☑️ actif avant le suivi ».
+
+### Accès
+
+- **`user_presence` : RLS activée, aucune politique.** Aucune lecture ni écriture
+  directe, pour personne. Tout passe par deux fonctions `SECURITY DEFINER`.
+- `touch_presence(p_leaving)` : `authenticated` seulement. L'utilisateur et la
+  session viennent du JWT (`auth.uid()`, claim `session_id`) — aucun paramètre
+  d'identité : on ne peut signaler ni effacer que sa propre session.
+- `online_users()` : refuse (`42501`) tout appelant dont `get_my_role()` n'est
+  pas `admin`. Le front n'affiche l'encart qu'au rôle **réel** admin
+  (`canSeePresence(store.currentUser)`), jamais au rôle effectif — mais c'est
+  la fonction SQL qui protège, pas l'écran.
+- `account_auth_status()` : `service_role` seulement (lue par `manage-users`).
+- **Écarté** : Supabase Realtime Presence, parce que tout abonné au canal y lit
+  la liste — les ASV auraient vu qui est connecté.
+- Ces règles sont dans `verify_security_invariants()` (migration
+  `20261207000002`) : `node scripts/verify-prod.mjs` les contrôle.
+
+### Information de l'équipe — préalable à la mise en ligne
+
+Le front qui envoie le signal de présence (commit `408e025`) **ne part pas en
+production avant que l'équipe en ait été informée** (RGPD art. 13 ; un
+dispositif qui renseigne sur l'activité des salariés doit leur être porté à
+connaissance avant sa mise en œuvre, C. trav. L1222-4). Texte minimal, à
+adapter — ce n'est pas un avis juridique :
+
+> À partir du …, Amivet Pulse indique à l'administrateur qui a l'application
+> ouverte à l'écran à l'instant présent, pour savoir si un changement de
+> planning vous parviendra tout de suite. Rien n'est conservé : ni heure
+> d'arrivée, ni durée, ni historique ; l'information disparaît dès que vous
+> fermez l'application ou passez à autre chose. La gestion des comptes indique
+> aussi si vous avez déjà pu vous connecter avec votre mot de passe.
+
+Inscrire ce traitement au registre (RAT) : `docs/EXPLOITATION.md`, section RGPD.
+
+---
+
 ## Limites connues (points acceptés)
 
 | Limite | Raison | Mitigation |
